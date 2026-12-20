@@ -48,7 +48,7 @@ struct InboxCard: View {
         .buttonStyle(.plain)
         .simultaneousGesture(TapGesture(count: 2).onEnded { open() })
         .accessibilityLabel(item.region ? "Region" : "Window")
-        .accessibilityValue("\(item.date.formatted()), \(item.pinCount) comments, \(item.width) by \(item.height)")
+        .accessibilityValue("\(item.date.formatted()), \(item.commentCountLabel), \(item.width) by \(item.height)")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityAction(named: "Edit", open)
         .help("\(item.width) × \(item.height) px")
@@ -79,5 +79,11 @@ struct InboxCard: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
+    }
+}
+
+extension CaptureSummary {
+    var commentCountLabel: String {
+        pinCount == 1 ? "1 comment" : "\(pinCount.formatted()) comments"
     }
 }
