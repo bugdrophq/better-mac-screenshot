@@ -153,7 +153,12 @@ final class EditorSession {
 
     func escape(discard: () -> Void) {
         if let interaction {
-            restore(interaction.before)
+            if case .movePin(let id) = interaction.mode, editingNote == id {
+                model.draft.pins = interaction.before.pins
+                focus(id)
+            } else {
+                restore(interaction.before)
+            }
             self.interaction = nil
             preview = nil
         } else if editingNote != nil {

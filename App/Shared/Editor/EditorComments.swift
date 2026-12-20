@@ -30,13 +30,14 @@ private struct CommentField: View {
     let pinID: UUID
     let number: Int
     @FocusState private var focused: Bool
+    @State private var selection: TextSelection?
 
     var body: some View {
         let note = Binding(
             get: { editor.model.draft.pins.first { $0.id == pinID }?.note ?? "" },
             set: { editor.type($0, for: pinID) }
         )
-        TextField("Add comment…", text: note, axis: .vertical)
+        TextField("Add comment…", text: note, selection: $selection, axis: .vertical)
             .lineLimit(1...4)
             .accessibilityLabel("Comment \(number)")
             .textFieldStyle(.plain)
@@ -47,7 +48,9 @@ private struct CommentField: View {
             .task(id: editor.focusRequest) {
                 // Let AppKit finish dispatching mouse-up and mount the new field first.
                 await Task.yield()
-                guard !Task.isCancelled, editor.editingNote == pinID else { return }
+                guard !Task.isCancelled, editor.editingNote == pinID, !focused else { return }
+                // Move the insertion point with focus so typing cannot replace the whole note.
+                selection = TextSelection(insertionPoint: note.wrappedValue.endIndex)
                 focused = true
             }
             .onChange(of: editor.editingNote) {

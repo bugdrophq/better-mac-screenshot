@@ -28,7 +28,7 @@ struct CanvasInput: NSViewRepresentable {
         required init?(coder: NSCoder) { nil }
 
         override var isFlipped: Bool { true }
-        override var acceptsFirstResponder: Bool { true }
+        override var acceptsFirstResponder: Bool { editor.editingNote == nil }
 
         func requestFocus() {
             guard editor.editingNote == nil, let window, window.firstResponder !== self,
@@ -77,11 +77,12 @@ struct CanvasInput: NSViewRepresentable {
 
         override func mouseDown(with event: NSEvent) {
             guard enabled else { return }
-            window?.makeFirstResponder(self)
             if space {
                 hand = point(event)
             } else {
                 editor.begin(at: point(event))
+                // Moving the active pin leaves the text field and its selection intact.
+                if editor.editingNote == nil { window?.makeFirstResponder(self) }
             }
         }
 
