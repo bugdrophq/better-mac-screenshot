@@ -22,6 +22,10 @@ final class GlobalShortcut {
     weak var host: NSWindow?
 
     private init() {
+        if FixtureSession.id != nil {
+            chord = .standard
+            return
+        }
         chord = CaptureChord.preferred(
             current: UserDefaults.standard.data(forKey: Self.preference),
             legacy: UserDefaults.standard.data(forKey: "playground.captureShortcut"),
@@ -51,7 +55,7 @@ final class GlobalShortcut {
             problem = "Couldn’t start the shortcut. Relaunch the app."
             return
         }
-        if !UserDefaults.standard.bool(forKey: Self.disabled) { apply(chord) }
+        if FixtureSession.id != nil || !UserDefaults.standard.bool(forKey: Self.disabled) { apply(chord) }
     }
 
     func apply(_ candidate: CaptureChord) {
@@ -74,6 +78,7 @@ final class GlobalShortcut {
         identifier = hotKey.id
         chord = candidate
         problem = nil
+        guard FixtureSession.id == nil else { return }
         UserDefaults.standard.set(try? JSONEncoder().encode(candidate), forKey: Self.preference)
         UserDefaults.standard.set(candidate != .standard, forKey: Self.customPreference)
         UserDefaults.standard.set(false, forKey: Self.disabled)
@@ -84,7 +89,7 @@ final class GlobalShortcut {
         registration = nil
         recording = false
         problem = nil
-        UserDefaults.standard.set(true, forKey: Self.disabled)
+        if FixtureSession.id == nil { UserDefaults.standard.set(true, forKey: Self.disabled) }
     }
 
     private func receive(signature: OSType, identifier: UInt32) -> OSStatus {

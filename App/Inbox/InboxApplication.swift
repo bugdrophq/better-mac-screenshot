@@ -3,7 +3,12 @@ import SwiftUI
 /// Keep one window available even after the user closes it or returns to the reviewed app.
 @MainActor
 final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    let model = InboxModel()
+    let model: InboxModel = {
+        if let id = FixtureSession.id {
+            return InboxModel(store: InboxStore(directory: FixtureSession.directory(for: id)))
+        }
+        return InboxModel()
+    }()
     private var window: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -18,14 +23,14 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
             styleMask: [.titled, .resizable, .closable, .miniaturizable],
             backing: .buffered, defer: false
         )
-        window.title = "Better Mac Screenshot"
+        window.title = FixtureSession.id == nil ? "Better Mac Screenshot" : "Test Inbox · Synthetic only"
         window.contentView = host
         window.contentMinSize = NSSize(width: 760, height: 510)
         window.isReleasedWhenClosed = false
         window.isRestorable = false
         window.delegate = self
         window.center()
-        window.setFrameAutosaveName("Screenshot Inbox")
+        if FixtureSession.id == nil { window.setFrameAutosaveName("Screenshot Inbox") }
         self.window = window
         let shortcut = GlobalShortcut.shared
         shortcut.host = window
