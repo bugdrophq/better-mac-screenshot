@@ -5,7 +5,7 @@ that matter, and assembling a QA report with annotated images.
 
 **Status** — M1 has window and region capture, editable annotations, a local
 inbox and report drafts. M2 adds interactive editing and single-image PNG export.
-Report ordering, review and Markdown export are still planned.
+M3 adds ordered assembly, review and offline Markdown export.
 See the [MVP plan](docs/mvp.md).
 
 ## Try the inbox
@@ -28,6 +28,32 @@ Saved screenshots and notes stay in the app's sandbox under Application
 Support/BetterMacScreenshot. Reports reference the same captures. Edits apply
 to every linked draft. Deleting a capture removes it from all drafts.
 **Annotations do not redact pixels.** The saved PNG retains the original image.
+
+## Assemble a report
+
+Select a draft in **Reports**. Use the pencil beside its title to rename it.
+**Add** shows screenshots that are still available to include. New additions
+follow the existing images in capture order. Drag a thumbnail up or down,
+or use **⌘[** and **⌘]** to move the selected image earlier or later.
+
+**Remove from Report** (⌘Delete) leaves the screenshot in the inbox and any
+other drafts. **Delete** in the inbox removes the source after confirmation.
+Check **Adding to** before capturing. Browsing a different report keeps the
+current collection destination until you choose **Resume** or **Stop**.
+
+## Review and export a report
+
+Choose **Review** to see the ordered screenshots and numbered comments. Each
+image starts at pin 1. **Edit** returns to the linked capture. Review again
+after saving changes. Choose **Export Report…** (⌘E) and select a parent
+directory. The app creates a new folder named after the report and adds a
+number if the name is taken. Move or send the entire folder together.
+
+- `report.md` contains the title, screenshot headings and comments.
+- `images/001.png`, `images/002.png` and subsequent images are flattened,
+  full-resolution copies of the reviewed annotations. Links are relative.
+- A failed export leaves the draft available for retry. A changed draft needs
+  a new review. Exported folders are independent copies.
 
 ## Edit and export
 
@@ -52,8 +78,8 @@ Export does not save changes to the inbox.
 
 For isolated local QA use a Debug build with `--fixture-inbox` followed by a
 fresh UUID. Check that the window reads **Test Inbox · Synthetic only**.
-This mode uses a temporary inbox, a private pasteboard and a temporary PNG
-destination. Append `--sample-editor` to open a synthetic checkout without
+This mode uses a temporary inbox, a private pasteboard and temporary PNG and report
+destinations. Append `--sample-editor` to open a synthetic checkout without
 recording the screen. Relaunch with the same UUID alone to check the saved inbox.
 Use only synthetic targets.
 

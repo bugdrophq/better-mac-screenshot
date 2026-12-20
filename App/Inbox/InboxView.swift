@@ -28,7 +28,13 @@ struct InboxView: View {
         .disabled(model.working || model.live.busy)
         .overlay {
             if model.working {
-                ProgressView().padding(16).background(.regularMaterial, in: .rect(cornerRadius: 12))
+                VStack(spacing: 12) {
+                    ProgressView()
+                    if let task = model.exportTask {
+                        Button("Cancel Export") { task.cancel() }.keyboardShortcut(.cancelAction)
+                    }
+                }
+                .padding(16).background(.regularMaterial, in: .rect(cornerRadius: 12))
             }
         }
         .task { await model.load() }
