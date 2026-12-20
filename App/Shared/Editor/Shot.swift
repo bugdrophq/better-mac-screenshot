@@ -12,6 +12,9 @@ struct Shot: Identifiable, Sendable {
         var id = UUID()
         let tool: CaptureModel.Tool
         var points: [CGPoint]
+        // Absent in M1 payloads.
+        var ink: Ink?
+        var thickness: CGFloat?
     }
 
     var id = UUID()

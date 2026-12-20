@@ -49,7 +49,7 @@ struct CaptureEditor: View {
     private func zoom(_ size: CGSize) -> CGFloat {
         let width = size.width - (studio.inspector ? 288 : 68)
         let height = size.height - 160
-        return max(0.001, min(width / studio.draft.crop.width, height / studio.draft.crop.height))
+        return ImageTransform.fit(image: studio.draft.crop.size, in: CGSize(width: width, height: height))
     }
 
     private func compact(_ scale: CGFloat) -> Bool {
@@ -113,10 +113,8 @@ struct CaptureEditor: View {
     }
 
     private func position(_ point: CGPoint, _ scale: CGFloat) -> CGPoint {
-        CGPoint(
-            x: min(studio.draft.crop.width, max(0, point.x / scale)),
-            y: min(studio.draft.crop.height, max(0, point.y / scale))
-        )
+        ImageTransform(origin: .zero, scale: scale).pixel(point)
+            .clamped(to: CGRect(origin: .zero, size: studio.draft.crop.size))
     }
 
     private func addPin(_ point: CGPoint) {
