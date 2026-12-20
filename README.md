@@ -53,7 +53,9 @@ Export does not save changes to the inbox.
 For isolated local QA use a Debug build with `--fixture-inbox` followed by a
 fresh UUID. Check that the window reads **Test Inbox · Synthetic only**.
 This mode uses a temporary inbox, a private pasteboard and a temporary PNG
-destination. Reuse the UUID for relaunch checks. Use only synthetic targets.
+destination. Append `--sample-editor` to open a synthetic checkout without
+recording the screen. Relaunch with the same UUID alone to check the saved inbox.
+Use only synthetic targets.
 
 ## Run locally
 

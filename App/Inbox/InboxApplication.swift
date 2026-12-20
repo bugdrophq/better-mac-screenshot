@@ -5,7 +5,11 @@ import SwiftUI
 final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model: InboxModel = {
         if let id = FixtureSession.id {
-            return InboxModel(store: InboxStore(directory: FixtureSession.directory(for: id)))
+            let fixture = InboxModel(store: InboxStore(directory: FixtureSession.directory(for: id)))
+            #if DEBUG
+                EditorFixture.open(in: fixture)
+            #endif
+            return fixture
         }
         return InboxModel()
     }()
