@@ -163,12 +163,14 @@ private struct EditorWorkspace: View {
                 }
             }
         } label: {
-            Circle().fill(editor.ink.color).frame(width: 16, height: 16)
-                .overlay { Circle().stroke(.secondary, lineWidth: 1) }
+            Image(systemName: "circle.fill")
+                .foregroundStyle(editor.ink.color)
+                .font(.title3)
+                .frame(width: 22, height: 24)
         }
         .accessibilityLabel("Stroke color and width")
         .help("Stroke color and width")
         .menuStyle(.borderlessButton)
-        .fixedSize()
+        .frame(width: 40)
     }
 }

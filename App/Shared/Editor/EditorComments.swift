@@ -44,8 +44,11 @@ private struct CommentField: View {
             .onChange(of: focused) {
                 if focused && editor.editingNote != pinID { editor.focus(pinID) }
             }
-            .onChange(of: editor.focusRequest, initial: true) {
-                if editor.editingNote == pinID { focused = true }
+            .task(id: editor.focusRequest) {
+                // Let AppKit finish dispatching mouse-up and mount the new field first.
+                await Task.yield()
+                guard !Task.isCancelled, editor.editingNote == pinID else { return }
+                focused = true
             }
             .onChange(of: editor.editingNote) {
                 if editor.editingNote == nil { focused = false }
