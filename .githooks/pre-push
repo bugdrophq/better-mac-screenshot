@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# Test each distinct outgoing commit, even when pushing a different branch.
+while read -r local_ref local_oid remote_ref remote_oid; do
+    [[ "$local_oid" =~ ^0+$ ]] && continue
+    commit=$(git rev-parse --verify "$local_oid^{commit}")
+    tree="$tmp/$commit"
+    [[ -d "$tree" ]] && continue
+    mkdir "$tree"
+    git archive "$commit" | tar -x -C "$tree"
+    ln -s "$root/.tools" "$tree/.tools"
+    make -C "$tree" check </dev/null
+done

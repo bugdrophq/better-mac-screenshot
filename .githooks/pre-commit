@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+git diff --cached --check
+
+# Validate the index, including partially staged files, without changing it.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git checkout-index --all --prefix="$tmp/"
+ln -s "$root/.tools" "$tmp/.tools"
+make -C "$tmp" lint

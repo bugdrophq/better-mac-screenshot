@@ -1,0 +1,39 @@
+name: BetterMacScreenshot
+options:
+  bundleIdPrefix: dev.bugdrop
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GENERATE_INFOPLIST_FILE: YES
+    CODE_SIGN_IDENTITY: "-"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: 1
+targets:
+  BetterMacScreenshot:
+    type: application
+    platform: macOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.bugdrop.BetterMacScreenshot
+        INFOPLIST_KEY_CFBundleDisplayName: Better Mac Screenshot
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_USER_SELECTED_FILES: readwrite
+  BetterMacScreenshotTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests]
+    dependencies:
+      - target: BetterMacScreenshot
+schemes:
+  BetterMacScreenshot:
+    build:
+      targets:
+        BetterMacScreenshot: all
+    test:
+      targets:
+        - BetterMacScreenshotTests

@@ -1,0 +1,25 @@
+included:
+  - App
+  - Tests
+
+file_length:
+  warning: 300
+  error: 300
+  ignore_comment_only_lines: false
+function_body_length:
+  warning: 50
+  error: 50
+closure_body_length:
+  warning: 50
+  error: 50
+type_body_length:
+  warning: 250
+  error: 250
+line_length: 120
+cyclomatic_complexity: 10
+
+opt_in_rules:
+  - closure_body_length
+  - empty_count
+  - force_unwrapping
+  - sorted_imports

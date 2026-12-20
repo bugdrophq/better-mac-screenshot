@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+mkdir -p .tools/bin
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+install_tool() {
+    local tool=$1 version=$2 release=$3 sha=$4 binary=$5
+    local flag=--version
+    if [[ "$tool" == periphery ]]; then flag=version; fi
+    if [[ -x ".tools/bin/$tool" && "$(".tools/bin/$tool" "$flag")" == *"$version"* ]]; then
+        return
+    fi
+    echo "Installing $tool $version"
+    curl --fail --silent --show-error --location --retry 3 \
+        "https://github.com/$release" -o "$tmp/$tool.zip"
+    echo "$sha  $tmp/$tool.zip" | shasum -a 256 --check
+    ditto -x -k "$tmp/$tool.zip" "$tmp/$tool"
+    if [[ "$tool" == periphery ]]; then
+        install -m 755 "$tmp/$tool/libIndexStore.dylib" .tools/bin/libIndexStore.dylib
+    elif [[ "$tool" == xcodegen ]]; then
+        ditto "$tmp/$tool/xcodegen/share" .tools/share
+    fi
+    install -m 755 "$tmp/$tool/$binary" ".tools/bin/$tool"
+}
+
+install_tool periphery 3.8.0 \
+    peripheryapp/periphery/releases/download/3.8.0/periphery-3.8.0.zip \
+    07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7 periphery
+install_tool swiftlint 0.65.1 \
+    realm/SwiftLint/releases/download/0.65.1/portable_swiftlint.zip \
+    c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0 swiftlint
+install_tool xcodegen 2.49.1 \
+    yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip \
+    85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b xcodegen/bin/xcodegen
