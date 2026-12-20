@@ -1,7 +1,7 @@
 import Foundation
 import ImageIO
 
-struct ReportVersion: Equatable, Sendable {
+struct ReportVersion: Sendable {
     let report: ReportSummary
     let revisions: [UUID]
 
@@ -18,7 +18,7 @@ struct ReportVersion: Equatable, Sendable {
     }
 
     func validate(_ snapshot: InboxSnapshot) throws {
-        guard try ReportVersion(report, in: snapshot) == self else { throw ReviewError.changed }
+        guard try ReportVersion(report, in: snapshot).revisions == revisions else { throw ReviewError.changed }
     }
 }
 
