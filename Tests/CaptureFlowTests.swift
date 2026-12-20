@@ -86,3 +86,19 @@ struct CaptureFlowTests {
         #expect(LiveTarget.region(1, display).outline(on: 2, frame: display) == nil)
     }
 }
+
+@Test("A collapsed region never falls back to a window and a click cannot switch targets")
+func stableCaptureTarget() {
+    let bounds = CGRect(x: 0, y: 0, width: 900, height: 700)
+    let first = LiveTarget.window(1, bounds)
+    let other = LiveTarget.window(2, bounds)
+    let point = CGPoint(x: 30, y: 40)
+    var press = CapturePress(display: 1, point: point, highlighted: first, current: first)
+    #expect(press.selection(at: point, size: bounds.size, current: first) == first)
+    #expect(press.selection(at: point, size: bounds.size, current: other) == nil)
+    let end = CGPoint(x: 170, y: 220)
+    #expect(press.selection(at: end, size: bounds.size, current: first)?.isRegion == true)
+    #expect(press.selection(at: point, size: bounds.size, current: first) == nil)
+    var stale = CapturePress(display: 1, point: point, highlighted: first, current: other)
+    #expect(stale.selection(at: point, size: bounds.size, current: other) == nil)
+}

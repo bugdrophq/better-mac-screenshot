@@ -13,7 +13,7 @@ final class LiveSession: NSObject {
     private weak var inboxWindow: NSWindow?
     private var overlays: [OrbitWindow] = []
     private var windows: [LiveTarget] = []
-    private var anchor: (display: CGDirectDisplayID, point: CGPoint)?
+    private var anchor: CapturePress?
     private var work: Task<Void, Never>?
 
     override init() {
@@ -118,19 +118,17 @@ final class LiveSession: NSObject {
             if anchor == nil { target = hit(global) }
         case .leftMouseDown:
             windows = LiveCapture.windows()
-            anchor = (display, local)
-            target = hit(global)
+            let current = hit(global)
+            anchor = CapturePress(display: display, point: local, highlighted: target, current: current)
+            target = current
         case .leftMouseDragged, .leftMouseUp:
-            guard let anchor, anchor.display == display else { return }
-            if let rect = LiveTarget.drag(from: anchor.point, to: local, size: frame.size) {
-                target = rect.isEmpty ? nil : .region(display, rect)
-            } else {
-                let point = CGPoint(x: anchor.point.x + frame.minX, y: anchor.point.y + frame.minY)
-                target = hit(point)
-            }
+            guard anchor?.display == display else { return }
+            if type == .leftMouseUp { windows = LiveCapture.windows() }
+            let current = hit(global)
+            target = anchor?.selection(at: local, size: frame.size, current: current)
             if type == .leftMouseUp {
-                self.anchor = nil
-                if let target { commit(target) }
+                anchor = nil
+                if let target { commit(target) } else { target = current }
             }
         default: break
         }

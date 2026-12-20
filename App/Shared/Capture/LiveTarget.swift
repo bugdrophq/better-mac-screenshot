@@ -27,3 +27,25 @@ enum LiveTarget: Equatable {
             CGRect(origin: .zero, size: size))
     }
 }
+
+/// A press can commit only the highlighted window. Once dragged, it can only select a region.
+struct CapturePress {
+    let display: CGDirectDisplayID
+    let point: CGPoint
+    let highlighted: LiveTarget?
+    private var dragging = false
+
+    init(display: CGDirectDisplayID, point: CGPoint, highlighted: LiveTarget?, current: LiveTarget?) {
+        self.display = display
+        self.point = point
+        self.highlighted = highlighted == current ? highlighted : nil
+    }
+
+    mutating func selection(at location: CGPoint, size: CGSize, current: LiveTarget?) -> LiveTarget? {
+        if let rect = LiveTarget.drag(from: point, to: location, size: size) {
+            dragging = true
+            return rect.isEmpty ? nil : .region(display, rect)
+        }
+        return !dragging && highlighted == current ? current : nil
+    }
+}
