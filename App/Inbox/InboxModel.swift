@@ -14,6 +14,7 @@ final class InboxModel: CaptureModel {
     var selection = Set<UUID>()
     var problem: String?
     var showAccess = false
+    private(set) var review: ReportReview?
     var reportSheet: ReportSheet?
     var showReport = false
     var confirmDelete = false
@@ -25,7 +26,8 @@ final class InboxModel: CaptureModel {
     }
 
     override var preventsCapture: Bool {
-        editing || working || reportSheet != nil || showReport || confirmDelete || confirmDiscard || problem != nil
+        review != nil || editing || working || reportSheet != nil || showReport || confirmDelete || confirmDiscard
+            || problem != nil
     }
 
     override func prepareForCapture() {
@@ -138,6 +140,44 @@ final class InboxModel: CaptureModel {
         } catch {
             problem = "Couldn’t update the report. \(error.localizedDescription)"
         }
+    }
+
+    func prepareReview() async {
+        guard !preventsCapture, !live.busy, let filter else { return }
+        working = true
+        defer { working = false }
+        do {
+            let version = try ReportVersion(filter, in: snapshot)
+            review = try await store.review(version)
+        } catch ReviewError.changed {
+            await refreshChangedReport()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    func refreshChangedReport() async {
+        closeReview()
+        do {
+            snapshot = try await store.load()
+            if filter == nil { browse(nil) }
+            if active == nil { activeID = nil }
+            selection.formIntersection(visible.map(\.id))
+            problem = ReviewError.changed.localizedDescription
+        } catch {
+            problem = "Couldn’t refresh the report. \(error.localizedDescription)"
+        }
+    }
+
+    func closeReview() {
+        review = nil
+    }
+
+    func editReviewed(_ id: UUID) async {
+        guard let review, review.version.report.members.contains(id), !working else { return }
+        closeReview()
+        selection = [id]
+        await open(id)
     }
 
     func deleteSelection() async {

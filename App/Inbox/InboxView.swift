@@ -13,6 +13,8 @@ struct InboxView: View {
         Group {
             if model.editing {
                 editor
+            } else if let review = model.review {
+                ReportReviewView(model: model, review: review)
             } else {
                 library
             }
@@ -115,7 +117,18 @@ struct InboxView: View {
                 Label("Inbox", systemImage: "tray").font(.title2.bold())
             }
             Spacer()
-            actions
+            if let filter = model.filter {
+                Button("Capture Screenshot", systemImage: "viewfinder") { model.capture() }
+                    .labelStyle(.iconOnly)
+                    .help("Capture Screenshot")
+                Button("Review", systemImage: "doc.text.magnifyingglass") {
+                    Task { await model.prepareReview() }
+                }
+                .disabled(filter.members.isEmpty)
+                .primaryAction(model.palette)
+            } else {
+                actions
+            }
         }
         .padding(20)
         .background(model.palette.surface)
