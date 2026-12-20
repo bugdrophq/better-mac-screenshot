@@ -2,10 +2,13 @@ import AppKit
 
 /// A Debug-only launch option for isolated hands-on tests. Only a UUID is accepted, never a storage path.
 enum FixtureSession {
+    private static let option = "--fixture-inbox"
+
     #if DEBUG
         static func identifier(in arguments: [String]) throws -> UUID? {
-            guard let index = arguments.firstIndex(of: "--fixture-inbox") else { return nil }
-            guard arguments.lastIndex(of: "--fixture-inbox") == index, arguments.indices.contains(index + 1),
+            let options = arguments.indices.filter { arguments[$0].hasPrefix(option) }
+            guard let index = options.first else { return nil }
+            guard options.count == 1, arguments[index] == option, arguments.indices.contains(index + 1),
                 let id = UUID(uuidString: arguments[index + 1])
             else { throw CocoaError(.fileReadInvalidFileName) }
             return id
@@ -17,10 +20,10 @@ enum FixtureSession {
             do {
                 return try identifier(in: ProcessInfo.processInfo.arguments)
             } catch {
-                fatalError("Invalid fixture inbox identifier")
+                exit(EXIT_FAILURE)
             }
         #else
-            if ProcessInfo.processInfo.arguments.contains("--fixture-inbox") { exit(EXIT_FAILURE) }
+            if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix(option) }) { exit(EXIT_FAILURE) }
             return nil
         #endif
     }()

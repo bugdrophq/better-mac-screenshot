@@ -23,6 +23,8 @@ struct EditorCompatibilityTests {
             #expect(throws: CocoaError.self) { try FixtureSession.identifier(in: [flag]) }
             #expect(throws: CocoaError.self) { try FixtureSession.identifier(in: [flag, "/"]) }
             let id = UUID()
+            #expect(throws: CocoaError.self) { try FixtureSession.identifier(in: [flag + "=" + id.uuidString]) }
+            #expect(throws: CocoaError.self) { try FixtureSession.identifier(in: [flag, id.uuidString, flag]) }
             let identifier = try FixtureSession.identifier(in: [flag, id.uuidString])
             let parsed = try #require(identifier)
             let temporary = FixtureSession.directory(for: parsed)
