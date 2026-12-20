@@ -8,8 +8,13 @@ struct AnnotatedPNG: Sendable {
     let image: CGImage
     let data: Data
 
-    func write(to url: URL) async throws {
+    func write(to url: URL, createParent: Bool = false) async throws {
         try await Task.detached(priority: .userInitiated) {
+            if createParent {
+                try FileManager.default.createDirectory(
+                    at: url.deletingLastPathComponent(),
+                    withIntermediateDirectories: true)
+            }
             try data.write(to: url, options: .atomic)
         }.value
     }
@@ -74,7 +79,7 @@ actor PNGRenderer {
             let desired = target.clamped(to: safe)
             let center = try placement(near: desired, in: safe, radius: radius, avoiding: centers)
             centers.append(center)
-            if center != desired {
+            if center != target {
                 context.move(to: center)
                 context.addLine(to: target)
                 context.setStrokeColor(Ink.coral.cgColor)

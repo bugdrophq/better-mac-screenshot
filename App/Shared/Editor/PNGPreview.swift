@@ -94,7 +94,7 @@ struct PNGPreview: View {
             defer { saving = false }
             guard let url = await destination() else { return }
             do {
-                try await result.write(to: url)
+                try await result.write(to: url, createParent: FixtureSession.id != nil)
                 status = "Saved"
             } catch {
                 problem = "Couldn’t save the PNG. \(error.localizedDescription)"

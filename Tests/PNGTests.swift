@@ -47,6 +47,8 @@ struct PNGTests {
         shot.pins.append(.init(position: CGPoint(x: 17, y: 17), note: "Two"))
         let png = try await PNGRenderer().render(shot, comments: legend)
         let bitmap = try #require(NSBitmapImageRep(data: png.data))
+        let leader = try #require(bitmap.colorAt(x: 4, y: 4))
+        #expect(leader.redComponent > leader.greenComponent)
         for xPos in [28, 66] {
             let color = try #require(bitmap.colorAt(x: xPos, y: 18))
             #expect(color.redComponent > color.greenComponent)
@@ -63,8 +65,7 @@ struct PNGTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let file = directory.appending(path: "test.png")
         await #expect(throws: (any Error).self) { try await output.write(to: file) }
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try await output.write(to: file)
+        try await output.write(to: file, createParent: true)
         let data = try Data(contentsOf: file)
         #expect(output.data == data)
     }
