@@ -18,9 +18,11 @@ make setup
 make open
 ```
 
-Choose the BetterMacScreenshot scheme and run it on My Mac. XcodeGen generates
-the project from [project.yml](project.yml). Edit the spec and rerun `make project`
-when changing targets, settings, or source files.
+The checked-in Xcode project also opens directly from a fresh clone. Choose
+the BetterMacScreenshot scheme and run it on My Mac. XcodeGen generates the
+project from [project.yml](project.yml). After changing targets, settings or
+source file paths, run `make project` and commit the regenerated project and
+shared scheme alongside the changes.
 
 `make setup` installs checksum-verified development tools under `.tools/`,
 generates the project and sets this clone's Git hooks path to `.githooks`.

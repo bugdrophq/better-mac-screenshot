@@ -28,3 +28,5 @@ jobs:
         run: make tools
       - name: Check formatting, lint, tests, Release build and unused code
         run: make check
+      - name: Verify the checked-in Xcode project
+        run: git diff --exit-code -- BetterMacScreenshot.xcodeproj

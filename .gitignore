@@ -2,7 +2,7 @@
 .build/
 .tools/
 DerivedData/
-*.xcodeproj/
+*.xcodeproj/project.xcworkspace/
 *.xcworkspace/
 *.xcresult/
 xcuserdata/
