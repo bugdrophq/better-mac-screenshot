@@ -105,6 +105,9 @@ struct InboxView: View {
                 Button("Inbox", systemImage: "chevron.left") { model.browse(nil) }
                     .buttonStyle(.plain)
                 Text(filter.title).font(.title2.bold()).lineLimit(1)
+                Button("Rename Report", systemImage: "pencil") { model.reportSheet = .rename }
+                    .labelStyle(.iconOnly)
+                    .help("Rename Report")
                 if filter.id != model.activeID {
                     Button("Resume") { model.collect(filter.id) }
                 }
@@ -120,11 +123,13 @@ struct InboxView: View {
 
     private var actions: some View {
         HStack(spacing: 14) {
-            Button("Start Report", systemImage: "doc.badge.plus") {
-                model.selection.removeAll()
-                model.showReport = true
+            if model.filter == nil {
+                Button("Start Report", systemImage: "doc.badge.plus") {
+                    model.selection.removeAll()
+                    model.showReport = true
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
             Button("Capture Screenshot", systemImage: "viewfinder") { model.capture() }
                 .primaryAction(model.palette)
         }

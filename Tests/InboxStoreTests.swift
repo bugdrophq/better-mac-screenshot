@@ -166,4 +166,35 @@ struct InboxStoreTests {
         #expect(snapshot.reports.first { $0.id == second.id }?.members == Array(order.dropFirst()))
         #expect(snapshot.captures.count == 3)
     }
+
+    @MainActor
+    @Test("Assembling a second report preserves collection and appends only new shots")
+    func assembling() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = InboxModel(store: InboxStore(directory: directory))
+        await model.startReport("Collecting")
+        let active = try #require(model.activeID)
+        let first = try shot()
+        let second = try shot()
+        for item in [first, second] {
+            model.edit(item)
+            await model.save()
+        }
+        model.browse(nil)
+        model.selection = [second.id]
+        await model.startReport("From Inbox")
+        let report = try #require(model.filter)
+        #expect(model.activeID == active)
+        let members = report.appending([first.id, second.id], from: model.snapshot.captures)
+        #expect(members == [second.id, first.id])
+        await model.revise(report, members: members, title: "  Checkout  ")
+        let third = try shot()
+        model.edit(third)
+        await model.save()
+        #expect(model.active?.members == [first.id, second.id, third.id])
+        let state = try await InboxStore(directory: directory).load()
+        let other = try #require(state.reports.first { $0.id == report.id })
+        #expect(other.members == members)
+        #expect(other.title == "Checkout")
+    }
 }
