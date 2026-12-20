@@ -78,8 +78,9 @@ extension EditorSession {
                 preview?.points = [action.start, pixel]
             }
         case .movePin(let id):
-            guard let index = action.before.pins.firstIndex(where: { $0.id == id }) else { return }
-            let point = action.before.pins[index].position
+            guard let index = model.draft.pins.firstIndex(where: { $0.id == id }),
+                let point = action.before.pins.first(where: { $0.id == id })?.position
+            else { return }
             model.draft.pins[index].position = CGPoint(
                 x: point.x + delta.width, y: point.y + delta.height
             ).clamped(to: rect)
@@ -117,6 +118,13 @@ extension EditorSession {
             model.draft.pins = action.before.pins
             focus(id)
             return
+        case .movePin(let id) where editingNote == id:
+            drag(to: location)
+            focus(id)
+            // Until the first text arrives, the pin has no independent undo history.
+            guard let pin = selectedPin,
+                !pin.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { return }
         default:
             drag(to: location)
         }

@@ -45,6 +45,36 @@ struct EditorSessionTests {
         #expect(editor.snapshot.pins.first?.note == "Total clips")
     }
 
+    @Test("Moving a pin while typing keeps focus and leaves blank drafts out of undo")
+    func activePinDrag() throws {
+        let editor = session()
+        editor.addPin(at: CGPoint(x: 100, y: 100))
+        let id = try #require(editor.editingNote)
+        let start = CGPoint(x: 120, y: 120)
+        let end = CGPoint(x: 160, y: 160)
+        editor.begin(at: start)
+        editor.drag(to: end)
+        editor.escape { Issue.record("Unexpected discard") }
+        #expect(editor.editingNote == id)
+        #expect(editor.selectedPin?.position == CGPoint(x: 100, y: 100))
+        editor.begin(at: start)
+        editor.end(at: end)
+        #expect(!editor.canUndo)
+        editor.type("Delivery", for: id)
+        let request = editor.focusRequest
+        editor.begin(at: end)
+        editor.end(at: start)
+        #expect(editor.editingNote == id && editor.focusRequest > request)
+        editor.type("Delivery date", for: id)
+        editor.endNote()
+        editor.undo()
+        #expect(editor.snapshot.pins.first?.note == "Delivery")
+        editor.undo()
+        #expect(editor.snapshot.pins.first?.position == CGPoint(x: 140, y: 140))
+        editor.undo()
+        #expect(editor.snapshot.pins.isEmpty)
+    }
+
     @Test(
         "Draw, resize and style marks without losing prior geometry",
         arguments: [CaptureModel.Tool.arrow, .box, .draw])
