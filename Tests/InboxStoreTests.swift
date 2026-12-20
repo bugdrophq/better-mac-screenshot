@@ -125,4 +125,45 @@ struct InboxStoreTests {
         let saved = try await model.store.open(draft.id)
         #expect(saved.pins == draft.pins)
     }
+
+    @MainActor
+    @Test("Cross-day report order survives reopening and removal never deletes the original")
+    func orderedReports() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = InboxModel(store: InboxStore(directory: directory))
+        var shots = [try shot(), try shot(region: true), try shot()]
+        for index in shots.indices {
+            shots[index].capturedAt = Date(timeIntervalSince1970: Double(index) * 86400)
+            model.edit(shots[index])
+            await model.save()
+        }
+        let ids = shots.map(\.id)
+        model.selection = Set(ids)
+        await model.startReport("First")
+        let original = try #require(model.filter)
+        #expect(model.visible.map(\.id) == ids)
+        model.browse(nil)
+        model.selection = Set(ids)
+        await model.startReport("Second")
+        let second = try #require(model.filter)
+        let order = [ids[1], ids[2], ids[0]]
+        await model.revise(second, members: order)
+        #expect(model.visible.map(\.id) == order)
+        await #expect(throws: InboxError.self) {
+            try await model.store.revise(second, title: "Stale", members: [])
+        }
+        let fresh = InboxModel(store: InboxStore(directory: directory))
+        await fresh.load()
+        fresh.browse(second.id)
+        #expect(fresh.visible.map(\.id) == order)
+        fresh.selection = [ids[1]]
+        await fresh.deleteSelection()
+        let current = try #require(fresh.filter)
+        #expect(current.members == order)
+        await fresh.revise(current, members: Array(order.dropFirst()))
+        let snapshot = try await InboxStore(directory: directory).load()
+        #expect(snapshot.reports.contains(original))
+        #expect(snapshot.reports.first { $0.id == second.id }?.members == Array(order.dropFirst()))
+        #expect(snapshot.captures.count == 3)
+    }
 }

@@ -65,7 +65,10 @@ struct InboxView: View {
             } else if let message = model.live.message {
                 Label(message, systemImage: "exclamationmark.triangle").padding(12)
             }
-            if model.visible.isEmpty {
+            if let report = model.filter {
+                ReportOrderView(model: model, report: report)
+                    .id(report.id)
+            } else if model.visible.isEmpty {
                 empty
             } else {
                 InboxGrid(model: model)

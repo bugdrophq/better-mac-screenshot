@@ -50,6 +50,7 @@
 		718DA12F36A8D07FF06E3F71 /* DesktopFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = D84337DAF554DC6B8384C489 /* DesktopFixture.swift */; };
 		731EC2A0E5F0FF1593C66EE1 /* LiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88FD8DADF5AEE6DCCE5DF8B5 /* LiveSession.swift */; };
 		73C8E10AA078262957B2110E /* EditorCompatibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB76BD093E7D973CBE3D3660 /* EditorCompatibilityTests.swift */; };
+		76D28A4746A8FBAC852E2EBD /* ReportOrderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FF4C9B17E100735D800915F /* ReportOrderView.swift */; };
 		7CF2C5701D9C97BF50F061F1 /* FixtureSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 679A843F6A42764BBAF5E326 /* FixtureSession.swift */; };
 		859DDDEDEAF18C94554A612E /* AccessBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF07CB8AC8330B6331816CC6 /* AccessBanner.swift */; };
 		860F604F7DF453988C57F940 /* InboxStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC8101AA9B9B7E52BF2CB12A /* InboxStudy.swift */; };
@@ -112,6 +113,7 @@
 
 /* Begin PBXFileReference section */
 		09A0FA1340B178F02BA5238A /* ViewportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewportTests.swift; sourceTree = "<group>"; };
+		0FF4C9B17E100735D800915F /* ReportOrderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportOrderView.swift; sourceTree = "<group>"; };
 		113E007E1C62C738E1CF4090 /* StartReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartReportView.swift; sourceTree = "<group>"; };
 		11AF028745CAB065019ECB40 /* LocalSigning.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = LocalSigning.xcconfig; sourceTree = "<group>"; };
 		1252C2D47980DB624BBF5262 /* ScreenAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenAccess.swift; sourceTree = "<group>"; };
@@ -269,10 +271,19 @@
 			children = (
 				2DA8E743E38BB57C5501D10F /* BetterMacScreenshotApp.swift */,
 				0C2325D18B82C47098C36BBF /* Inbox */,
+				7A099905A4C23B8FC15769CC /* Reports */,
 				CB57F3E451611E9C2F73D77F /* Shared */,
 				FF8DC75C6EAF98488D463BE2 /* Storage */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		7A099905A4C23B8FC15769CC /* Reports */ = {
+			isa = PBXGroup;
+			children = (
+				0FF4C9B17E100735D800915F /* ReportOrderView.swift */,
+			);
+			path = Reports;
 			sourceTree = "<group>";
 		};
 		A3C1B91B4C7745B49714F55C /* Config */ = {
@@ -466,6 +477,7 @@
 				A7D9FC82D6D68920F48572E9 /* PNGPreview.swift in Sources */,
 				189912C1B37EA633EFF5D020 /* Palette.swift in Sources */,
 				54E415BA977727997A744350 /* PinBadge.swift in Sources */,
+				76D28A4746A8FBAC852E2EBD /* ReportOrderView.swift in Sources */,
 				8E04617C516FD690BFAEFC32 /* ScreenAccess.swift in Sources */,
 				3FD19A7EB5E6B8D149566BB8 /* ShortcutControl.swift in Sources */,
 				9CF640D44E253ED9C4FF3110 /* Shot.swift in Sources */,

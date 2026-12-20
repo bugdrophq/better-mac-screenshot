@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-struct ReportSummary: Identifiable, Sendable {
+struct ReportSummary: Identifiable, Sendable, Equatable {
     let id: UUID
     let title: String
     let members: [UUID]
