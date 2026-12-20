@@ -1,0 +1,147 @@
+import SwiftUI
+
+/// Only the canvas owns these events. An active comment keeps normal text editing and shortcuts.
+struct CanvasInput: NSViewRepresentable {
+    let editor: EditorSession
+    @Environment(\.isEnabled) private var enabled
+
+    func makeNSView(context: Context) -> Surface { Surface(editor: editor) }
+
+    func updateNSView(_ view: Surface, context: Context) {
+        view.enabled = enabled
+        if editor.editingNote == nil && enabled {
+            view.requestFocus()
+        }
+    }
+
+    final class Surface: NSView {
+        let editor: EditorSession
+        var enabled = true
+        private var space = false
+        private var hand: CGPoint?
+
+        init(editor: EditorSession) {
+            self.editor = editor
+            super.init(frame: .zero)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override var isFlipped: Bool { true }
+        override var acceptsFirstResponder: Bool { true }
+
+        func requestFocus() {
+            guard let window, window.firstResponder !== self, window.attachedSheet == nil else { return }
+            if window.firstResponder == window || window.firstResponder == nil || window.firstResponder is NSTextView {
+                window.makeFirstResponder(self)
+            }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            Task { @MainActor [weak self] in self?.requestFocus() }
+        }
+
+        override func resignFirstResponder() -> Bool {
+            space = false
+            hand = nil
+            window?.invalidateCursorRects(for: self)
+            return true
+        }
+
+        override func resetCursorRects() {
+            addCursorRect(bounds, cursor: space ? .openHand : .crosshair)
+        }
+
+        private func point(_ event: NSEvent) -> CGPoint {
+            convert(event.locationInWindow, from: nil)
+        }
+
+        override func magnify(with event: NSEvent) {
+            guard enabled, editor.interaction == nil else { return }
+            editor.viewport.zoom(to: editor.viewport.scale * (1 + event.magnification), around: point(event))
+        }
+
+        override func scrollWheel(with event: NSEvent) {
+            guard enabled, editor.interaction == nil else { return }
+            let unit: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10
+            if event.modifierFlags.contains(.command) {
+                let factor = exp(event.scrollingDeltaY * unit / 200)
+                editor.viewport.zoom(to: editor.viewport.scale * factor, around: point(event))
+            } else {
+                editor.viewport.pan(CGSize(width: event.scrollingDeltaX * unit, height: event.scrollingDeltaY * unit))
+            }
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            guard enabled else { return }
+            window?.makeFirstResponder(self)
+            if space {
+                hand = point(event)
+            } else {
+                editor.begin(at: point(event))
+            }
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard enabled else { return }
+            if let hand {
+                editor.viewport.pan(point(event) - hand)
+                self.hand = point(event)
+            } else {
+                editor.drag(to: point(event))
+            }
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            defer { hand = nil }
+            if enabled && hand == nil { editor.end(at: point(event)) }
+        }
+
+        override func keyDown(with event: NSEvent) {
+            if editor.interaction != nil && event.keyCode != 53 { return }
+            guard enabled, event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else {
+                super.keyDown(with: event)
+                return
+            }
+            let key = event.charactersIgnoringModifiers?.lowercased()
+            if key == " " {
+                space = true
+                window?.invalidateCursorRects(for: self)
+            } else if event.keyCode == 51 || event.keyCode == 117 {
+                editor.deleteSelection()
+            } else if event.keyCode == 36 {
+                if let pin = editor.selectedPin {
+                    editor.focus(pin.id)
+                } else {
+                    editor.addPin(at: editor.viewport.pixel(editor.viewport.center))
+                }
+            } else if let tool = CaptureModel.Tool.allCases.first(where: { $0.key == key }) {
+                editor.choose(tool)
+            } else {
+                super.keyDown(with: event)
+            }
+        }
+
+        override func keyUp(with event: NSEvent) {
+            if event.keyCode == 49 {
+                space = false
+                window?.invalidateCursorRects(for: self)
+            } else {
+                super.keyUp(with: event)
+            }
+        }
+    }
+}
+
+extension CaptureModel.Tool {
+    var key: String {
+        switch self {
+        case .select: "v"
+        case .pin: "p"
+        case .arrow: "a"
+        case .box: "r"
+        case .draw: "d"
+        }
+    }
+}
