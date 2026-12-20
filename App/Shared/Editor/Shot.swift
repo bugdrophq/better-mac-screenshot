@@ -1,0 +1,40 @@
+import CoreGraphics
+import Foundation
+
+struct Shot: Identifiable, Sendable {
+    struct Pin: Identifiable, Codable, Sendable, Equatable {
+        var id = UUID()
+        var position: CGPoint
+        var note: String
+    }
+
+    struct Mark: Identifiable, Codable, Sendable, Equatable {
+        var id = UUID()
+        let tool: CaptureModel.Tool
+        var points: [CGPoint]
+    }
+
+    var id = UUID()
+    var capturedAt = Date.now
+    #if PLAYGROUND
+        var page: Page = .checkout
+        var crop = CGRect(origin: .zero, size: Self.fullSize)
+        var title: String {
+            if image != nil { return desktopRegion ? "Live region" : "Live window" }
+            return desktopRegion ? "Region" : page.rawValue
+        }
+    #else
+        var crop = CGRect.zero
+    #endif
+    var desktopRegion = false
+    var image: CGImage?
+    var pins: [Pin] = []
+    var marks: [Mark] = []
+
+    static func live(_ image: CGImage, region: Bool) -> Shot {
+        Shot(
+            crop: CGRect(x: 0, y: 0, width: image.width, height: image.height),
+            desktopRegion: region, image: image
+        )
+    }
+}

@@ -16,6 +16,8 @@ targets:
     type: application
     platform: macOS
     sources: [App]
+    configFiles:
+      Debug: Config/LocalSigning.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.bugdrop.BetterMacScreenshot
@@ -27,8 +29,23 @@ targets:
     type: bundle.unit-test
     platform: macOS
     sources: [Tests]
+    configFiles:
+      Debug: Config/LocalSigning.xcconfig
     dependencies:
       - target: BetterMacScreenshot
+  BugDropPlayground:
+    type: application
+    platform: macOS
+    sources: [DesignPlayground, App/Shared]
+    configFiles:
+      Debug: Config/LocalSigning.xcconfig
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PLAYGROUND"
+        PRODUCT_BUNDLE_IDENTIFIER: dev.bugdrop.BetterMacScreenshot.Playground
+        INFOPLIST_KEY_CFBundleDisplayName: BugDrop Playground
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: YES
 schemes:
   BetterMacScreenshot:
     build:
@@ -37,3 +54,7 @@ schemes:
     test:
       targets:
         - BetterMacScreenshotTests
+  BugDropPlayground:
+    build:
+      targets:
+        BugDropPlayground: all

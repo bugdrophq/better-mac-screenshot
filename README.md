@@ -3,8 +3,30 @@
 A native macOS app for collecting screenshots, pinning comments to the details
 that matter, and assembling a QA report with annotated images.
 
-**Status** — SwiftUI starter project. The app opens an empty inbox. Capture,
-annotation, storage, and reports are planned in the [MVP plan](docs/mvp.md).
+**Status** — M1 has window and region capture, editable annotations, a local
+inbox and report drafts. Report ordering, review and export are still planned.
+See the [MVP plan](docs/mvp.md).
+
+## Try the inbox
+
+1. Choose **Capture Screenshot** or press **Control–Shift–4 (⌃⇧4)**. Use the keyboard button at
+   the bottom of the inbox to change the shortcut. On first use, choose
+   **Request Access** and enable Better Mac Screenshot in System Settings.
+   If macOS asks you to relaunch, reopen the same build.
+2. Click a window or drag a region on one display. Escape cancels. Add pins
+   and notes, arrows, strokes or rectangles, then press **⌘S**. Captures begun
+   from another app return you there after Save or Discard.
+3. Open the inbox from the menu bar. Double-click a thumbnail or select it
+   and press Return to edit. Command-click to toggle items, Shift-click for
+   a range and use **⌘Delete** to request deletion.
+4. Choose **Start Report** before capturing or **Create Report** with a
+   selection. **Stop** pauses collection. In **Reports**, open a draft and
+   choose **Resume** to collect again. Collection starts paused after relaunch.
+
+Saved screenshots and notes stay in the app's sandbox under Application
+Support/BetterMacScreenshot. Reports reference the same captures. Edits apply
+to every linked draft. Deleting a capture removes it from all drafts.
+**Annotations do not redact pixels.** The saved PNG retains the original image.
 
 ## Run locally
 
@@ -23,6 +45,13 @@ the BetterMacScreenshot scheme and run it on My Mac. XcodeGen generates the
 project from [project.yml](project.yml). After changing targets, settings or
 source file paths, run `make project` and commit the regenerated project and
 shared scheme alongside the changes.
+
+The separate BugDropPlayground scheme uses in-memory examples. Quit it before
+testing the same global shortcut in the main app. macOS grants screen recording
+access separately to each app. To keep a consistent identity across local Debug
+builds, `Config/LocalSigning.xcconfig` optionally includes the Git-ignored
+`Playground.local.xcconfig` for the app, its hosted tests and the playground.
+Keep local signing details out of version control.
 
 `make setup` installs checksum-verified development tools under `.tools/`,
 generates the project and sets this clone's Git hooks path to `.githooks`.

@@ -1,0 +1,3 @@
+// For repeated Live testing, use the same local development identity across builds.
+// Playground.local.xcconfig is ignored by Git. Other clones inherit the project signing defaults.
+#include? "../Playground.local.xcconfig"

@@ -8,12 +8,13 @@ A single screenshot should also be useful on its own.
 
 1. Press a configurable shortcut. Drag a region or click a window. Escape cancels.
 2. The image opens immediately with annotation tools visible. Click to place a
-   numbered pin and type a comment. Add an arrow, draw, mark a rectangle, or
-   cover sensitive pixels with solid redaction. Undo is available while editing.
+   numbered pin and type a comment. Add an arrow, draw or mark a rectangle.
+   Undo is available while editing.
 3. Save to the local inbox and return focus to the previous app. Repeat as
    needed. No naming, project selection, or report setup is required.
 4. Select captures in the inbox, choose **Create Report**, give it a title,
-   and reorder the captures. Each image has its own numbered comment list.
+   and reorder the captures. Alternatively, choose **Start Report** before
+   capturing and **Stop** when finished. Each image has its own numbered comment list.
 5. Review exactly what the recipient will see. Export a folder with a Markdown
    report and the referenced PNGs, or save one annotated PNG.
 
@@ -35,7 +36,7 @@ A single screenshot should also be useful on its own.
 | Milestone | Acceptance check |
 | --- | --- |
 | Capture and inbox | Take a region and a window capture, restart, reopen both, and delete one. Cancel and denied permission leave no files. |
-| Editor | Add two pins, an arrow and a redaction. Resize and reopen. Pins still point to the same pixels and redacted content cannot be recovered from the saved image. |
+| Editor | Add two pins, an arrow and a rectangle. Resize and reopen. Pins still point to the same pixels and comments remain editable. |
 | Reports | Reorder two screenshots. Open the exported Markdown offline in another folder. Relative image paths resolve, pin numbers match the comments, and only reviewed images are present. |
 
 **Early feasibility experiment.** Explore selecting individual controls, inspired
@@ -52,9 +53,10 @@ independently of this experiment.
   selection. Never request microphone access.
 - Keep captures local. Do not monitor the Desktop, log pixels or comments, or
   upload anything. Use synthetic fixtures in tests and public issues.
-- Keep raw pixels and undo history in memory while editing. Commit redactions
-  before persistence. Flatten exports and omit originals, undo data, metadata,
-  and hidden layers. Check the rendered file and the report text before export.
+- Save the original PNG and editable annotations locally only on Save. Keep undo
+  history in memory. Permanent redaction is deferred until after the MVP.
+  Drawing over a secret does not remove it. Flatten exports and omit originals,
+  undo data, metadata and hidden layers. Check the rendered file and report text before export.
 - Defer voice integrations, OCR, search, hosted sharing, and direct GitHub or
   coding-agent delivery. A person can already hand off the exported folder.
   Any future publishing feature should display the destination owner, repository,

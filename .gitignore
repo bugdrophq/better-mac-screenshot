@@ -9,3 +9,4 @@ xcuserdata/
 *.xcuserstate
 .env
 .env.*
+/Playground.local.xcconfig

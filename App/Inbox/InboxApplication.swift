@@ -1,0 +1,84 @@
+import SwiftUI
+
+/// Keep one window available even after the user closes it or returns to the reviewed app.
+@MainActor
+final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    let model = InboxModel()
+    private var window: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
+            ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == nil
+        else { return }
+        NSApp.setActivationPolicy(.regular)
+        let host = NSHostingView(rootView: InboxView(model: model))
+        host.sizingOptions = []
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 960, height: 660),
+            styleMask: [.titled, .resizable, .closable, .miniaturizable],
+            backing: .buffered, defer: false
+        )
+        window.title = "Better Mac Screenshot"
+        window.contentView = host
+        window.contentMinSize = NSSize(width: 760, height: 510)
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.delegate = self
+        window.center()
+        window.setFrameAutosaveName("Screenshot Inbox")
+        self.window = window
+        let shortcut = GlobalShortcut.shared
+        shortcut.host = window
+        shortcut.studio = model
+        shortcut.start()
+        show()
+    }
+
+    func show() {
+        guard let window, !model.live.busy else { return }
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func capture() {
+        guard let window, window.attachedSheet == nil else { return }
+        model.live.triggerShortcut(model, host: window)
+    }
+
+    func startReport() {
+        guard !model.preventsCapture, !model.live.busy else { return }
+        show()
+        model.selection.removeAll()
+        model.showReport = true
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        show()
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard !model.working else { return false }
+        if model.editing {
+            model.confirmDiscard = true
+        } else {
+            sender.orderOut(nil)
+        }
+        return false
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard !model.working else { return .terminateCancel }
+        guard model.editing else { return .terminateNow }
+        show()
+        let alert = NSAlert()
+        alert.messageText = "Discard unsaved changes and quit?"
+        alert.addButton(withTitle: "Keep Editing")
+        alert.addButton(withTitle: "Discard and Quit").hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+    }
+}
