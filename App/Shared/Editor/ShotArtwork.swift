@@ -40,19 +40,23 @@ struct ShotArtwork: View {
             }
             .overlay {
                 ForEach(Array(shot.pins.enumerated()), id: \.element.id) { index, pin in
-                    let center = ImageTransform(origin: .zero, scale: scale).display(pin.position)
-                    let size = interactive ? 26 : max(11, min(26, 26 * scale))
-                    PinBadge(number: index + 1, size: size, selected: selected == pin.id)
-                        .onTapGesture { select(pin.id) }
-                        .allowsHitTesting(interactive)
-                        .accessibilityLabel("Pin \(index + 1), \(pin.note)")
-                        .accessibilityAddTraits(interactive ? .isButton : [])
-                        .accessibilityAction { select(pin.id) }
-                        .position(
-                            x: min(max(size / 2, center.x), shot.crop.width * scale - size / 2),
-                            y: min(max(size / 2, center.y), shot.crop.height * scale - size / 2)
-                        )
+                    badge(for: pin, number: index + 1)
                 }
             }
+    }
+
+    private func badge(for pin: Shot.Pin, number: Int) -> some View {
+        let center: CGPoint = ImageTransform(origin: .zero, scale: scale).display(pin.position)
+        let size: CGFloat = interactive ? 26 : max(11, min(26, 26 * scale))
+        let radius = size / 2
+        let xPos = min(max(radius, center.x), shot.crop.width * scale - radius)
+        let yPos = min(max(radius, center.y), shot.crop.height * scale - radius)
+        return PinBadge(number: number, size: size, selected: selected == pin.id)
+            .onTapGesture { select(pin.id) }
+            .allowsHitTesting(interactive)
+            .accessibilityLabel("Pin \(number), \(pin.note)")
+            .accessibilityAddTraits(interactive ? .isButton : [])
+            .accessibilityAction { select(pin.id) }
+            .position(x: xPos, y: yPos)
     }
 }
