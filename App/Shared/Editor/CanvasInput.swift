@@ -31,7 +31,9 @@ struct CanvasInput: NSViewRepresentable {
         override var acceptsFirstResponder: Bool { true }
 
         func requestFocus() {
-            guard let window, window.firstResponder !== self, window.attachedSheet == nil else { return }
+            guard editor.editingNote == nil, let window, window.firstResponder !== self,
+                window.attachedSheet == nil
+            else { return }
             if window.firstResponder == window || window.firstResponder == nil || window.firstResponder is NSTextView {
                 window.makeFirstResponder(self)
             }
@@ -99,7 +101,10 @@ struct CanvasInput: NSViewRepresentable {
         }
 
         override func keyDown(with event: NSEvent) {
-            if editor.interaction != nil && event.keyCode != 53 { return }
+            if editor.editingNote != nil || editor.interaction != nil {
+                if event.keyCode == 53 { super.keyDown(with: event) }
+                return
+            }
             guard enabled, event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else {
                 super.keyDown(with: event)
                 return
