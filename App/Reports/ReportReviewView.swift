@@ -4,6 +4,8 @@ struct ReportReviewView: View {
     let model: InboxModel
     let review: ReportReview
 
+    @State private var showingPDF = false
+
     private func export() {
         if let id = FixtureSession.id {
             model.exportReport(to: FixtureSession.directory(for: id))
@@ -35,12 +37,14 @@ struct ReportReviewView: View {
                     Text(review.pages.count == 1 ? "1 screenshot" : "\(review.pages.count) screenshots")
                         .foregroundStyle(model.palette.muted)
                 }
+                Button("Preview PDF", systemImage: "doc.richtext") { showingPDF = true }
                 Button("Export Report…", systemImage: "square.and.arrow.up", action: export)
                     .keyboardShortcut("e")
                     .primaryAction(model.palette)
             }
             .padding(20)
             .background(model.palette.surface)
+            .sheet(isPresented: $showingPDF) { PDFPreview(model: model, review: review) }
             Divider()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 26) {
