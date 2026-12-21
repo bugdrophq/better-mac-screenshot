@@ -5,9 +5,14 @@ enum FixtureSession {
     private static let option = "--fixture-inbox"
 
     #if DEBUG
-        static func identifier(in arguments: [String]) throws -> UUID? {
+        static func identifier(in arguments: [String], required: Bool = false) throws -> UUID? {
             let options = arguments.indices.filter { arguments[$0].hasPrefix(option) }
-            guard let index = options.first else { return nil }
+            guard let index = options.first else {
+                if required || arguments.contains("--clear-fixture") || arguments.contains("--sample-editor") {
+                    throw CocoaError(.fileReadInvalidFileName)
+                }
+                return nil
+            }
             guard options.count == 1, arguments[index] == option, arguments.indices.contains(index + 1),
                 let id = UUID(uuidString: arguments[index + 1])
             else { throw CocoaError(.fileReadInvalidFileName) }
@@ -18,11 +23,14 @@ enum FixtureSession {
     static let id: UUID? = {
         #if DEBUG
             do {
-                let fixture = try identifier(in: ProcessInfo.processInfo.arguments)
                 #if FIXTURE_ONLY
-                    guard fixture != nil else { exit(EXIT_FAILURE) }
+                    guard Bundle.main.bundleIdentifier == "dev.bugdrop.BetterMacScreenshot.QA" else {
+                        exit(EXIT_FAILURE)
+                    }
+                    return try identifier(in: ProcessInfo.processInfo.arguments, required: true)
+                #else
+                    return try identifier(in: ProcessInfo.processInfo.arguments)
                 #endif
-                return fixture
             } catch {
                 exit(EXIT_FAILURE)
             }
@@ -35,19 +43,35 @@ enum FixtureSession {
     @MainActor
     static var preferences: UserDefaults? {
         #if DEBUG && FIXTURE_ONLY
-            // This configuration runs in the dedicated synthetic app sandbox.
-            if Bundle.main.bundleIdentifier == "dev.bugdrop.M5Synthetic" { return .standard }
+            guard let id else { return nil }
+            return UserDefaults(suiteName: name(for: id))
+        #else
+            return id == nil ? .standard : nil
         #endif
-        return id == nil ? .standard : nil
     }
 
+    static func name(for id: UUID) -> String { "ScreenshotTests-\(id.uuidString)" }
+
+    #if DEBUG
+        @MainActor
+        static func clear(_ id: UUID) throws {
+            let url = directory(for: id)
+            if FileManager.default.fileExists(atPath: url.path) {
+                try FileManager.default.removeItem(at: url)
+            }
+            // Only the named test domain and board are owned by this session.
+            UserDefaults.standard.removePersistentDomain(forName: name(for: id))
+            NSPasteboard(name: .init(name(for: id))).releaseGlobally()
+        }
+    #endif
+
     static func directory(for id: UUID) -> URL {
-        URL.temporaryDirectory.appending(path: "ScreenshotTests-\(id.uuidString)", directoryHint: .isDirectory)
+        URL.temporaryDirectory.appending(path: name(for: id), directoryHint: .isDirectory)
     }
 
     @MainActor
     static var pasteboard: NSPasteboard {
-        if let id { return NSPasteboard(name: .init("ScreenshotTests-\(id.uuidString)")) }
+        if let id { return NSPasteboard(name: .init(name(for: id))) }
         return .general
     }
 }
