@@ -18,6 +18,14 @@ extension EditorSession {
 
     func begin(at location: CGPoint) {
         let pixel = viewport.pixel(location)
+        if model.tool == .draw {
+            endNote()
+            selection = nil
+            guard rect.contains(pixel) else { return }
+            interaction = Interaction(mode: .draw, start: pixel, before: snapshot)
+            preview = Shot.Mark(tool: .draw, points: [pixel], ink: ink, thickness: thickness)
+            return
+        }
         let handle = selectedMark?.handles.firstIndex {
             let delta = viewport.display($0) - location
             return hypot(delta.width, delta.height) <= 9
@@ -73,7 +81,7 @@ extension EditorSession {
         case .pin: break
         case .draw:
             if preview?.tool == .draw {
-                preview?.points.append(pixel)
+                preview?.appendSample(pixel, scale: viewport.scale)
             } else {
                 preview?.points = [action.start, pixel]
             }
@@ -111,9 +119,11 @@ extension EditorSession {
             return
         case .draw:
             drag(to: location)
-            guard let preview, max(preview.bounds.width, preview.bounds.height) * viewport.scale >= 3 else { return }
+            guard let preview,
+                preview.tool == .draw || max(preview.bounds.width, preview.bounds.height) * viewport.scale >= 3
+            else { return }
             model.draft.marks.append(preview)
-            selection = preview.id
+            selection = preview.tool == .draw ? nil : preview.id
         case .movePin(let id) where click:
             model.draft.pins = action.before.pins
             focus(id)

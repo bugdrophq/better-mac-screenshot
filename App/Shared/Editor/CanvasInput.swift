@@ -9,6 +9,7 @@ struct CanvasInput: NSViewRepresentable {
 
     func updateNSView(_ view: Surface, context: Context) {
         view.enabled = enabled
+        view.drawing = editor.model.tool == .draw
         if editor.editingNote == nil && enabled {
             view.requestFocus()
         }
@@ -17,6 +18,23 @@ struct CanvasInput: NSViewRepresentable {
     final class Surface: NSView {
         let editor: EditorSession
         var enabled = true
+        var drawing = false {
+            didSet { if drawing != oldValue { window?.invalidateCursorRects(for: self) } }
+        }
+
+        private static let pencil: NSCursor = {
+            guard let image = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil)
+            else { return .crosshair }
+            let icon = NSImage(size: NSSize(width: 22, height: 22), flipped: false) { bounds in
+                NSColor.white.setFill()
+                NSBezierPath(ovalIn: bounds).fill()
+                NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
+                    image.draw(in: bounds.insetBy(dx: 2, dy: 2))
+                }
+                return true
+            }
+            return NSCursor(image: icon, hotSpot: NSPoint(x: 4, y: 18))
+        }()
         private var space = false
         private var hand: CGPoint?
 
@@ -52,7 +70,7 @@ struct CanvasInput: NSViewRepresentable {
         }
 
         override func resetCursorRects() {
-            addCursorRect(bounds, cursor: space ? .openHand : .crosshair)
+            addCursorRect(bounds, cursor: space ? .openHand : drawing ? Self.pencil : .crosshair)
         }
 
         private func point(_ event: NSEvent) -> CGPoint {

@@ -70,3 +70,17 @@ struct PNGTests {
         #expect(output.data == data)
     }
 }
+
+extension PNGTests {
+    @Test("Freehand taps remain visible and individually selectable after encoding")
+    func inkDot() async throws {
+        var shot = try image()
+        let point = CGPoint(x: 200, y: 250)
+        let dot = Shot.Mark(tool: .draw, points: [point], ink: .blue, thickness: 9)
+        shot.marks.append(dot)
+        #expect(dot.hit(point, padding: 3))
+        let png = try await PNGRenderer().render(shot, comments: false)
+        let bitmap = try #require(NSBitmapImageRep(data: png.data))
+        #expect(bitmap.colorAt(x: 200, y: 250)?.blueComponent ?? 0 > 0.6)
+    }
+}

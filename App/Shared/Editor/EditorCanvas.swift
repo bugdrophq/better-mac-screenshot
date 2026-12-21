@@ -54,6 +54,12 @@ struct EditorCanvas: View {
     private func selection(_ mark: Shot.Mark) -> some View {
         Canvas { context, _ in
             let points = mark.handles.map(viewport.display)
+            if points.isEmpty, let dot = mark.points.first {
+                let center = viewport.display(dot)
+                let radius = (mark.thickness ?? 3) * viewport.scale / 2 + 4
+                let ring = CGRect(origin: center, size: .zero).insetBy(dx: -radius, dy: -radius)
+                context.stroke(Path(ellipseIn: ring), with: .color(model.palette.accent), lineWidth: 2)
+            }
             if points.count == 4 {
                 var outline = Path()
                 outline.addLines(points)
