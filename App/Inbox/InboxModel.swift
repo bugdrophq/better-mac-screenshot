@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 final class InboxModel: CaptureModel {
     let store: InboxStore
+    let shelf = ShelfController()
     private(set) var snapshot = InboxSnapshot() {
         didSet {
             if let pdf, !pdf.matches(snapshot) { self.pdf = nil }
@@ -38,14 +39,17 @@ final class InboxModel: CaptureModel {
     init(store: InboxStore = InboxStore()) {
         self.store = store
         super.init()
+        shelf.model = self
     }
 
     override var preventsCapture: Bool {
-        review != nil || editing || working || reportSheet != nil || showReport || confirmDelete || confirmDiscard
+        sharing || review != nil || editing || working || reportSheet != nil || showReport
+            || confirmDelete || confirmDiscard
             || confirmDeleteReport || problem != nil
     }
 
     override func prepareForCapture() {
+        shelf.hide()
         showAccess = true
     }
 

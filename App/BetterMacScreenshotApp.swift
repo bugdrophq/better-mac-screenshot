@@ -10,6 +10,10 @@ struct BetterMacScreenshotApp: App {
                 .disabled(application.model.preventsCapture || application.model.live.busy)
             Button("Start Report", systemImage: "doc.badge.plus") { application.startReport() }
                 .disabled(application.model.preventsCapture || application.model.live.busy)
+            Button(application.model.shelf.visible ? "Hide Shelf" : "Show Shelf", systemImage: "tray.full") {
+                application.model.shelf.toggle()
+            }
+            .disabled(application.model.preventsCapture || application.model.live.busy)
             Divider()
             Button(application.model.editing ? "Show Editor" : "Show Inbox") { application.show() }
             Divider()

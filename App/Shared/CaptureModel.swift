@@ -39,6 +39,7 @@ class CaptureModel {
     var tool = Tool.pin
     var draft = Shot()
     var editing = false
+    var sharing = false
     var preventsCapture: Bool { editing }
     var palette: Palette { Palette(dark: dark) }
 

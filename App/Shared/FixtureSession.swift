@@ -18,7 +18,11 @@ enum FixtureSession {
     static let id: UUID? = {
         #if DEBUG
             do {
-                return try identifier(in: ProcessInfo.processInfo.arguments)
+                let fixture = try identifier(in: ProcessInfo.processInfo.arguments)
+                #if FIXTURE_ONLY
+                    guard fixture != nil else { exit(EXIT_FAILURE) }
+                #endif
+                return fixture
             } catch {
                 exit(EXIT_FAILURE)
             }
