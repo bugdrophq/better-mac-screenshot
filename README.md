@@ -31,7 +31,9 @@ to every linked draft. Deleting a capture removes it from all drafts.
 
 ## Assemble a report
 
-Select a draft in **Reports**. Use the pencil beside its title to rename it.
+Select a draft in **Reports**. Open **Report Actions** (•••) beside
+its title to rename or delete the draft. Deleting a draft keeps its screenshots,
+other reports and exported copies. Deleting the active draft stops collection.
 **Add** shows screenshots that are still available to include. New additions
 follow the existing images in capture order. Drag a thumbnail up or down,
 or use **⌘[** and **⌘]** to move the selected image earlier or later.

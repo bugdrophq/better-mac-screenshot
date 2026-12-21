@@ -30,7 +30,9 @@ struct InboxView: View {
             if model.working {
                 VStack(spacing: 12) {
                     ProgressView()
-                    if let task = model.exportTask {
+                    if let task = model.reviewTask {
+                        Button("Cancel Review") { task.cancel() }.keyboardShortcut(.cancelAction)
+                    } else if let task = model.exportTask {
                         Button("Cancel Export") { task.cancel() }.keyboardShortcut(.cancelAction)
                     }
                 }
@@ -113,9 +115,17 @@ struct InboxView: View {
                 Button("Inbox", systemImage: "chevron.left") { model.browse(nil) }
                     .buttonStyle(.plain)
                 Text(filter.title).font(.title2.bold()).lineLimit(1)
-                Button("Rename Report", systemImage: "pencil") { model.reportSheet = .rename }
-                    .labelStyle(.iconOnly)
-                    .help("Rename Report")
+                Menu("Report Actions", systemImage: "ellipsis.circle") {
+                    Button("Rename Report…", systemImage: "pencil") { model.reportSheet = .rename }
+                    Divider()
+                    Button("Delete Report…", systemImage: "trash", role: .destructive) {
+                        model.confirmDeleteReport = true
+                    }
+                }
+                .labelStyle(.iconOnly)
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Report Actions")
                 if filter.id != model.activeID {
                     Button("Resume") { model.collect(filter.id) }
                 }
@@ -128,7 +138,7 @@ struct InboxView: View {
                     .labelStyle(.iconOnly)
                     .help("Capture Screenshot")
                 Button("Review", systemImage: "doc.text.magnifyingglass") {
-                    Task { await model.prepareReview() }
+                    model.startReview()
                 }
                 .disabled(filter.members.isEmpty)
                 .primaryAction(model.palette)

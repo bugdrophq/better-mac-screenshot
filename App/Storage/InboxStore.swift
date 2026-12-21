@@ -124,6 +124,17 @@ actor InboxStore {
         return result
     }
 
+    func deleteReport(_ original: ReportSummary) throws -> InboxSnapshot {
+        let context = try context()
+        guard let report = try reports(context).first(where: { $0.id == original.id }),
+            report.summary == original
+        else { throw ReviewError.changed }
+        context.delete(report)
+        let result = try snapshot(context)
+        try context.save()
+        return result
+    }
+
     func delete(_ ids: Set<UUID>) throws -> InboxSnapshot {
         let context = try context()
         for report in try reports(context) where !ids.isDisjoint(with: report.members) {

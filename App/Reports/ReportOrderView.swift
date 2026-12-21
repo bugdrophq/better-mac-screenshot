@@ -34,6 +34,14 @@ struct ReportOrderView: View {
         .onChange(of: report.members, initial: true) {
             if selected == nil { model.selection = Set(report.members.prefix(1)) }
         }
+        .alert("Delete Report?", isPresented: $model.confirmDeleteReport) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete Report", role: .destructive) {
+                Task { await model.deleteReport(report) }
+            }
+        } message: {
+            Text("Delete “\(report.title)”? Screenshots and exported copies will stay where they are.")
+        }
         .sheet(item: $model.reportSheet) { sheet in
             ReportSheetView(model: model, report: report, sheet: sheet)
         }
