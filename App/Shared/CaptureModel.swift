@@ -4,6 +4,7 @@ import SwiftUI
 @Observable
 class CaptureModel {
     enum Tool: String, CaseIterable, Codable, Sendable {
+        case select = "Select"
         case pin = "Pin"
         case arrow = "Arrow"
         case draw = "Draw"
@@ -11,6 +12,7 @@ class CaptureModel {
 
         var icon: String {
             switch self {
+            case .select: "cursorarrow"
             case .pin: "1.circle"
             case .arrow: "arrow.up.right"
             case .draw: "pencil.tip"

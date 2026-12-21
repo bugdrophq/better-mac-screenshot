@@ -2,223 +2,175 @@ import SwiftUI
 
 struct CaptureEditor: View {
     @Environment(CaptureModel.self) private var studio
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var selected: UUID?
-    @State private var history: [UUID] = []
-    @State private var mark: Shot.Mark?
-    @FocusState private var focus: UUID?
     let save: () -> Void
     let discard: () -> Void
-    private let bubbleWidth = 236.0
 
     var body: some View {
-        GeometryReader { proxy in
-            let scale = zoom(proxy.size)
-            HStack(spacing: 16) {
-                VStack(spacing: studio.floating ? 14 : 0) {
-                    canvas(scale)
-                    if selected != nil && !studio.inspector && compact(scale) {
-                        commentEditor
-                    }
-                    tools
-                        .frame(minWidth: studio.floating ? nil : min(600, studio.draft.crop.width * scale))
-                }
-                if studio.inspector { comments }
+        EditorWorkspace(model: studio, save: save, discard: discard)
+            .id(studio.draft.id)
+    }
+}
+
+private struct EditorWorkspace: View {
+    @State private var editor: EditorSession
+    let save: () -> Void
+    let discard: () -> Void
+    private var model: CaptureModel { editor.model }
+    private var palette: Palette { model.palette }
+
+    init(model: CaptureModel, save: @escaping () -> Void, discard: @escaping () -> Void) {
+        _editor = State(initialValue: EditorSession(model: model))
+        self.save = save
+        self.discard = discard
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            HStack(spacing: 0) {
+                EditorCanvas(editor: editor)
+                if model.inspector { EditorComments(editor: editor) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            toolbar
         }
-        .onChange(of: studio.draft.pins.map(\.id)) {
-            let existing = Set(studio.draft.pins.map(\.id) + studio.draft.marks.map(\.id))
-            history.removeAll { !existing.contains($0) }
-        }
-        .onChange(of: selected) { focus = selected }
-        .onChange(of: studio.inspector) { focus = selected }
         .onExitCommand {
-            if selected != nil {
-                selected = nil
-            } else if studio.tool != .pin {
-                studio.tool = .pin
-            } else {
-                #if !PLAYGROUND
-                    discard()
-                #endif
-            }
+            #if PLAYGROUND
+                editor.escape(discard: {})
+            #else
+                editor.escape(discard: discard)
+            #endif
         }
     }
 
-    private func zoom(_ size: CGSize) -> CGFloat {
-        let width = size.width - (studio.inspector ? 288 : 68)
-        let height = size.height - 160
-        return ImageTransform.fit(image: studio.draft.crop.size, in: CGSize(width: width, height: height))
-    }
-
-    private func compact(_ scale: CGFloat) -> Bool {
-        studio.draft.crop.width * scale < 272 || studio.draft.crop.height * scale < 172
-    }
-
-    private func canvas(_ scale: CGFloat) -> some View {
-        var preview = studio.draft
-        if let mark { preview.marks.append(mark) }
-        return ShotArtwork(shot: preview, scale: scale, interactive: true, selected: selected) { id in
-            selected = id
-            focus = id
-        }
-        .shadow(color: .black.opacity(0.12), radius: 14, y: 8)
-        .contentShape(.rect)
-        .gesture(input(scale), including: .gesture)
-        .accessibilityAction(named: "Add pin at center") {
-            addPin(CGPoint(x: preview.crop.width / 2, y: preview.crop.height / 2))
-        }
-        .overlay {
-            if !studio.inspector, !compact(scale), let pin = preview.pins.first(where: { $0.id == selected }) {
-                let width = preview.crop.width * scale
-                let yPos = pin.position.y * scale
-                commentEditor
-                    .position(
-                        x: min(width - 128, max(128, pin.position.x * scale)),
-                        y: yPos + (yPos < 85 ? 52 : -52)
-                    )
-                    .transition(.opacity)
-            }
-        }
-    }
-
-    private func input(_ scale: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                guard studio.tool != .pin else { return }
-                let point = position(value.location, scale)
-                if mark == nil {
-                    mark = Shot.Mark(tool: studio.tool, points: [position(value.startLocation, scale)])
-                }
-                mark?.points.append(point)
-            }
-            .onEnded { value in
-                if let mark {
-                    history.append(mark.id)
-                    studio.draft.marks.append(mark)
-                    self.mark = nil
-                } else {
-                    let point = position(value.location, scale)
-                    if let pin = studio.draft.pins.last(where: {
-                        hypot($0.position.x - point.x, $0.position.y - point.y) * scale < 16
-                    }) {
-                        selected = pin.id
-                        focus = pin.id
-                    } else {
-                        addPin(point)
+    private var header: some View {
+        HStack(spacing: 12) {
+            Button("Zoom out", systemImage: "minus.magnifyingglass") { zoom(0.8) }
+                .keyboardShortcut("-")
+            Menu {
+                Button("Fit") { editor.viewport.fit() }.keyboardShortcut("0")
+                Button("Actual Pixels") { actual() }.keyboardShortcut("1")
+                Divider()
+                ForEach([25, 50, 100, 200, 400], id: \.self) { percent in
+                    Button("\(percent)%") {
+                        editor.viewport.zoom(to: CGFloat(percent) / 100 / editor.viewport.backing)
                     }
                 }
+            } label: {
+                let percent = Int((editor.viewport.scale * editor.viewport.backing * 100).rounded())
+                Text(editor.viewport.fitting ? "Fit · \(percent)%" : "\(percent)%").monospacedDigit()
             }
-    }
-
-    private func position(_ point: CGPoint, _ scale: CGFloat) -> CGPoint {
-        ImageTransform(origin: .zero, scale: scale).pixel(point)
-            .clamped(to: CGRect(origin: .zero, size: studio.draft.crop.size))
-    }
-
-    private func addPin(_ point: CGPoint) {
-        studio.draft.pins.removeAll { $0.note.isEmpty }
-        let pin = Shot.Pin(position: point, note: "")
-        history.append(pin.id)
-        withAnimation(studio.reduce || reduce ? nil : .easeOut(duration: 0.15)) {
-            selected = pin.id
-            studio.draft.pins.append(pin)
-        }
-    }
-
-    private var commentEditor: some View {
-        @Bindable var model = studio
-        return ForEach($model.draft.pins) { $pin in
-            if pin.id == selected {
-                HStack {
-                    Image(systemName: "bubble.left").foregroundStyle(studio.palette.accent)
-                    TextField("Add note…", text: $pin.note)
-                        .focused($focus, equals: pin.id)
-                        .textFieldStyle(.plain)
-                        .onSubmit { finish(pin.id) }
-                        .onAppear { focus = pin.id }
-                    Button("Done", systemImage: "return") { finish(pin.id) }
-                        .buttonStyle(.plain)
-                        .labelStyle(.iconOnly)
-                }
-                .padding(13)
-                .frame(width: bubbleWidth)
-                .background(studio.palette.surface, in: .rect(cornerRadius: 12))
-                .overlay { RoundedRectangle(cornerRadius: 12).stroke(studio.palette.accent, lineWidth: 1) }
-                .shadow(color: .black.opacity(0.16), radius: 9, y: 4)
-            }
-        }
-    }
-
-    private func finish(_ id: UUID) {
-        studio.draft.pins.removeAll { $0.id == id && $0.note.isEmpty }
-        selected = nil
-    }
-
-    private var comments: some View {
-        @Bindable var model = studio
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Comments").font(.headline)
-                ForEach($model.draft.pins) { $pin in
-                    let index = studio.draft.pins.firstIndex { $0.id == pin.id } ?? 0
-                    HStack(alignment: .top) {
-                        PinBadge(number: index + 1, size: 21, selected: selected == pin.id)
-                        TextField("Add note…", text: $pin.note, axis: .vertical)
-                            .focused($focus, equals: pin.id)
-                            .textFieldStyle(.plain)
-                            .onAppear { if selected == pin.id { focus = pin.id } }
-                    }
-                    Divider()
-                }
-            }
-            .padding(16)
-        }
-        .onChange(of: focus) { if studio.inspector, let focus { selected = focus } }
-        .frame(width: 222)
-        .frame(maxHeight: 380)
-        .background(studio.palette.surface, in: .rect(cornerRadius: 14))
-    }
-
-    private var tools: some View {
-        HStack(spacing: 10) {
-            ForEach(CaptureModel.Tool.allCases, id: \.self) { tool in
-                Button(tool.rawValue, systemImage: tool.icon) {
-                    selected = nil
-                    studio.tool = tool
-                }
-                .help(tool.rawValue)
-                .frame(width: 31, height: 31)
-                .background(studio.palette.accent.opacity(studio.tool == tool ? 0.16 : 0), in: .rect(cornerRadius: 7))
-                .foregroundStyle(studio.tool == tool ? studio.palette.accent : studio.palette.ink)
-            }
-            Divider().frame(height: 20)
-            Button("Undo mark", systemImage: "arrow.uturn.backward") {
-                if let previous = history.popLast() {
-                    selected = nil
-                    studio.draft.pins.removeAll { $0.id == previous }
-                    studio.draft.marks.removeAll { $0.id == previous }
-                }
-            }
-            .disabled(history.isEmpty)
-            Button("Comments", systemImage: "sidebar.right") { studio.inspector.toggle() }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            Button("Zoom in", systemImage: "plus.magnifyingglass") { zoom(1.25) }
+                .keyboardShortcut("=")
+            Button("Fit") { editor.viewport.fit() }
+                .help("Fit to window (⌘0)")
+            Spacer()
+            Button("Comments", systemImage: "sidebar.right") { model.inspector.toggle() }
+                .foregroundStyle(model.inspector ? palette.accent : palette.ink)
+                .keyboardShortcut("i", modifiers: [.command, .option])
                 .help("Comments")
-            Divider().frame(height: 20)
-            Button("Discard") {
-                discard()
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 18)
+        .frame(height: 44)
+        .background(palette.surface)
+    }
+
+    private func actual() { editor.viewport.zoom(to: 1 / editor.viewport.backing) }
+    private func zoom(_ factor: CGFloat) { editor.viewport.zoom(to: editor.viewport.scale * factor) }
+
+    private var toolbar: some View {
+        HStack(spacing: 8) {
+            ForEach(CaptureModel.Tool.allCases, id: \.self) { tool in
+                Button(tool.rawValue, systemImage: tool.icon) { editor.choose(tool) }
+                    .frame(width: 30, height: 30)
+                    .help("\(tool.rawValue) (\(tool.key.uppercased()))")
+                    .background(palette.accent.opacity(model.tool == tool ? 0.14 : 0), in: .rect(cornerRadius: 7))
+                    .foregroundStyle(model.tool == tool ? palette.accent : palette.ink)
+                    .accessibilityAddTraits(model.tool == tool ? .isSelected : [])
             }
+            styles
+            Divider().frame(height: 18)
+            history
+            Button("Delete selection", systemImage: "trash") { editor.deleteSelection() }
+                .disabled(editor.selection == nil)
+                .help("Delete selected annotation")
+            Divider().frame(height: 18)
+            Button("Discard", action: discard)
             Button("Save") {
+                editor.endNote()
                 save()
             }
             .keyboardShortcut("s")
-            .primaryAction(studio.palette)
+            .primaryAction(palette)
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
         .padding(10)
-        .frame(minWidth: studio.floating ? nil : 460)
-        .background(studio.palette.surface, in: .rect(cornerRadius: studio.floating ? 15 : 6))
-        .shadow(color: .black.opacity(0.1), radius: 9, y: 4)
+        .background(palette.surface, in: .rect(cornerRadius: model.floating ? 14 : 0))
+        .shadow(color: .black.opacity(0.09), radius: 10, y: 4)
+        .padding(.bottom, model.floating ? 16 : 0)
+        .disabled(editor.interaction != nil)
+    }
+
+    @ViewBuilder private var history: some View {
+        if editor.editingNote == nil {
+            undo.keyboardShortcut("z")
+            redo.keyboardShortcut("z", modifiers: [.command, .shift])
+        } else {
+            undo
+            redo
+        }
+    }
+
+    private var undo: some View {
+        Button("Undo", systemImage: "arrow.uturn.backward") { editor.undo() }
+            .disabled(!editor.canUndo).help("Undo (⌘Z)")
+    }
+
+    private var redo: some View {
+        Button("Redo", systemImage: "arrow.uturn.forward") { editor.redo() }
+            .disabled(!editor.canRedo).help("Redo (⇧⌘Z)")
+    }
+
+    private var styles: some View {
+        Menu {
+            Section("Stroke color") {
+                ForEach(Ink.allCases, id: \.self) { ink in
+                    Button {
+                        editor.style(ink: ink)
+                    } label: {
+                        Label(
+                            String(describing: ink).capitalized,
+                            systemImage: ink == editor.ink ? "checkmark.circle.fill" : "circle.fill"
+                        )
+                        .foregroundStyle(ink.color)
+                    }
+                }
+            }
+            Section("Stroke width") {
+                ForEach([3, 5, 9], id: \.self) { width in
+                    Button {
+                        editor.style(width: CGFloat(width))
+                    } label: {
+                        Label(
+                            "\(width) px",
+                            systemImage: editor.thickness == CGFloat(width) ? "checkmark" : "line.diagonal")
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "circle.fill")
+                .foregroundStyle(editor.ink.color)
+                .font(.title3)
+                .frame(width: 22, height: 24)
+        }
+        .accessibilityLabel("Stroke color and width")
+        .help("Stroke color and width")
+        .menuStyle(.borderlessButton)
+        .frame(width: 40)
     }
 }

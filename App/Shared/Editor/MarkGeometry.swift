@@ -8,6 +8,8 @@ enum Ink: Int, CaseIterable, Codable, Sendable {
     case graphite = 0x252526
     case white = 0xFFFFFF
 
+    var color: Color { Color(rgb: rawValue) }
+
     var cgColor: CGColor {
         CGColor(
             srgbRed: CGFloat(rawValue >> 16 & 255) / 255,
@@ -18,11 +20,30 @@ enum Ink: Int, CaseIterable, Codable, Sendable {
 }
 
 extension Shot.Mark {
+    var bounds: CGRect {
+        guard let first = points.first else { return .zero }
+        if tool != .draw, let last = points.last {
+            return CGRect(origin: first, size: last - first).standardized
+        }
+        return points.dropFirst().reduce(CGRect(origin: first, size: .zero)) {
+            $0.union(CGRect(origin: $1, size: .zero))
+        }
+    }
+
+    var handles: [CGPoint] {
+        guard let start = points.first, let end = points.last else { return [] }
+        if tool == .arrow { return [start, end] }
+        let rect = bounds
+        let topLeft = rect.origin
+        let bottomRight = CGPoint(x: rect.maxX, y: rect.maxY)
+        return [topLeft, CGPoint(x: bottomRight.x, y: topLeft.y), bottomRight, CGPoint(x: topLeft.x, y: bottomRight.y)]
+    }
+
     func path() -> CGPath {
         let path = CGMutablePath()
         guard let start = points.first, let end = points.last else { return path }
         switch tool {
-        case .pin: break
+        case .pin, .select: break
         case .box: path.addRect(CGRect(origin: start, size: end - start).standardized)
         case .draw: path.addLines(between: points)
         case .arrow:
@@ -39,6 +60,13 @@ extension Shot.Mark {
         return path
     }
 
+    func hit(_ point: CGPoint, padding: CGFloat) -> Bool {
+        path().copy(
+            strokingWithWidth: (thickness ?? 3) + 2 * padding, lineCap: .round,
+            lineJoin: .round, miterLimit: 1
+        ).contains(point)
+    }
+
     func draw(in context: CGContext, scale: CGFloat) {
         context.saveGState()
         context.scaleBy(x: scale, y: scale)
@@ -51,6 +79,23 @@ extension Shot.Mark {
         context.restoreGState()
     }
 
+    func resized(handle: Int, to end: CGPoint) -> [CGPoint] {
+        if tool == .arrow {
+            guard let start = points.first, let last = points.last else { return points }
+            return handle == 0 ? [end, last] : [start, end]
+        }
+        let corners = handles
+        guard corners.indices.contains(handle) else { return points }
+        let anchor = corners[(handle + 2) % 4]
+        if tool == .box { return [anchor, end] }
+        let span = corners[handle] - anchor
+        let change = end - anchor
+        return points.map { point in
+            let xPos = span.width == 0 ? point.x : anchor.x + (point.x - anchor.x) * change.width / span.width
+            let yPos = span.height == 0 ? point.y : anchor.y + (point.y - anchor.y) * change.height / span.height
+            return CGPoint(x: xPos, y: yPos)
+        }
+    }
 }
 
 extension CGPoint {
