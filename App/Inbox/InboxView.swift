@@ -40,6 +40,9 @@ struct InboxView: View {
             }
         }
         .task { await model.load() }
+        .onChange(of: model.preventsCapture) {
+            if model.preventsCapture && !model.sharing { model.shelf.hide() }
+        }
         .sheet(isPresented: $model.showReport) { StartReportView(model: model) }
         .alert("Inbox", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
             Button("OK") { model.problem = nil }
@@ -193,6 +196,12 @@ struct InboxView: View {
                 Button("Stop") { model.collect(nil) }
             }
             Spacer()
+            Button(model.shelf.visible ? "Hide Shelf" : "Show Shelf", systemImage: "tray.full") {
+                model.shelf.toggle()
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .help(model.shelf.visible ? "Hide Shelf" : "Show Shelf")
             let shortcut = GlobalShortcut.shared
             Button {
                 shortcutVisible.toggle()

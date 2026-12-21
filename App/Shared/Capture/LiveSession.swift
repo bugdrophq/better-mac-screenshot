@@ -10,6 +10,7 @@ final class LiveSession: NSObject {
     let access = ScreenAccess()
     private var reviewer: NSRunningApplication?
     private weak var studio: CaptureModel?
+    private weak var reviewerHost: NSWindow?
     private weak var inboxWindow: NSWindow?
     private var overlays: [OrbitWindow] = []
     private var windows: [LiveTarget] = []
@@ -29,7 +30,7 @@ final class LiveSession: NSObject {
     }
 
     func triggerShortcut(_ model: CaptureModel, host: NSWindow) {
-        guard !busy else { return }
+        guard !busy, !model.sharing else { return }
         let front = NSWorkspace.shared.frontmostApplication
         let previous = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : front
         if model.preventsCapture {
@@ -45,6 +46,7 @@ final class LiveSession: NSObject {
             return
         }
         reviewer = previous
+        reviewerHost = host
         busy = true
         inboxWindow = host
         if NSApp.isHidden { NSApp.unhideWithoutActivation() }
@@ -74,11 +76,14 @@ final class LiveSession: NSObject {
 
     @discardableResult
     func returnToReviewer() -> Bool {
-        defer { reviewer = nil }
+        defer {
+            reviewer = nil
+            reviewerHost = nil
+        }
         guard let reviewer, !reviewer.isTerminated, NSApp.isActive else { return false }
         NSApp.yieldActivation(to: reviewer)
         guard reviewer.activate() else { return false }
-        NSApp.hide(nil)
+        reviewerHost?.orderOut(nil)
         return true
     }
 

@@ -11,6 +11,7 @@ struct FileDrag: View {
     @State private var ready: URL?
     @State private var failure: String?
     @State private var attempt = 0
+    @State private var active = false
 
     var body: some View {
         Group {
@@ -18,10 +19,12 @@ struct FileDrag: View {
                 NativeDrag(
                     url: url, label: label, valid: valid, clicked: clicked,
                     began: {
-                        ready = nil
+                        active = true
                         started()
                     },
                     ended: { accepted in
+                        ready = nil
+                        active = false
                         ended(accepted)
                         attempt += 1
                     })
@@ -38,7 +41,7 @@ struct FileDrag: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: attempt) { await load() }
         .onDisappear {
-            if let ready { Task { await TransferFiles.shared.finish(ready, accepted: false) } }
+            if !active, let ready { Task { await TransferFiles.shared.finish(ready, accepted: false) } }
             ready = nil
         }
     }

@@ -37,6 +37,8 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         window.center()
         if FixtureSession.id == nil { window.setFrameAutosaveName("Screenshot Inbox") }
         self.window = window
+        model.shelf.host = window
+        model.shelf.reveal = { [weak self] in self?.show() }
         let shortcut = GlobalShortcut.shared
         shortcut.host = window
         shortcut.studio = model
@@ -82,7 +84,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard !model.working else { return .terminateCancel }
+        guard !model.working, !model.sharing else { return .terminateCancel }
         guard model.editing else { return .terminateNow }
         show()
         let alert = NSAlert()

@@ -94,7 +94,9 @@ struct InboxGrid: View {
                                     valid: {
                                         !model.preventsCapture && !model.live.busy
                                             && model.snapshot.captures.contains { $0.revision == item.revision }
-                                    }
+                                    },
+                                    started: { model.sharing = true },
+                                    ended: { _ in model.sharing = false }
                                 )
                                 .id(item.revision)
                             }
