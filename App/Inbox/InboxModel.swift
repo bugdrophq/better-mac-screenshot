@@ -5,6 +5,7 @@ import SwiftUI
 final class InboxModel: CaptureModel {
     let store: InboxStore
     let shelf = ShelfController()
+    var didSaveCapture: ((CaptureSummary) -> Void)?
     private(set) var snapshot = InboxSnapshot() {
         didSet {
             if let pdf, !pdf.matches(snapshot) { self.pdf = nil }
@@ -49,7 +50,7 @@ final class InboxModel: CaptureModel {
     }
 
     override func prepareForCapture() {
-        shelf.hide()
+        shelf.suspend()
         showAccess = true
     }
 
@@ -112,11 +113,16 @@ final class InboxModel: CaptureModel {
     func save() async {
         guard editing, !working else { return }
         working = true
-        defer { working = false }
+        var saved: CaptureSummary?
+        defer {
+            working = false
+            if let saved { didSaveCapture?(saved) }
+        }
         do {
             snapshot = try await store.save(draft, editing: reopening, reportID: activeID)
             loaded = true
             if !reopening && filterID != nil { browse(activeID) }
+            if !reopening { saved = snapshot.captures.first { $0.id == draft.id } }
             selection = [draft.id]
             discard()
         } catch {
