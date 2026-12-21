@@ -14,6 +14,7 @@ final class InboxModel: CaptureModel {
     var selection = Set<UUID>()
     var problem: String?
     var showAccess = false
+    var reportSheet: ReportSheet?
     var showReport = false
     var confirmDelete = false
     var confirmDiscard = false
@@ -24,7 +25,7 @@ final class InboxModel: CaptureModel {
     }
 
     override var preventsCapture: Bool {
-        editing || working || showReport || confirmDelete || confirmDiscard || problem != nil
+        editing || working || reportSheet != nil || showReport || confirmDelete || confirmDiscard || problem != nil
     }
 
     override func prepareForCapture() {
@@ -120,7 +121,6 @@ final class InboxModel: CaptureModel {
             if selection.isEmpty {
                 collect(id)
             } else {
-                collect(nil)
                 browse(id)
             }
         } catch {
