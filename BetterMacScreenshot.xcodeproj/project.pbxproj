@@ -21,6 +21,7 @@
 		33774A3C751B42E529530A74 /* InboxStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 332E48B49785C6CA62079DA2 /* InboxStore.swift */; };
 		34E984D76D3B03C73E315F55 /* Shot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940E02EB218088C580DB93D5 /* Shot.swift */; };
 		34F0D3D53398CD79E44BAC45 /* InboxCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCD0CDFED985FD821C9C62A2 /* InboxCard.swift */; };
+		39706DBAF9103D2A301F89E0 /* FixtureSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 679A843F6A42764BBAF5E326 /* FixtureSession.swift */; };
 		3A26CF25ECE82FB750DFF7C4 /* OrbitWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 312AAB1007C4F95F5710D379 /* OrbitWindow.swift */; };
 		3C06653E58B62665FD16C17F /* CaptureEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CB2EDCA6094F8A011439928 /* CaptureEditor.swift */; };
 		3EF8A6FF42328D03625C544A /* CaptureBoundary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4401B5709177B167DA273E6C /* CaptureBoundary.swift */; };
@@ -38,6 +39,8 @@
 		61B66AB248E220171BED0697 /* CaptureBoundary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4401B5709177B167DA273E6C /* CaptureBoundary.swift */; };
 		718DA12F36A8D07FF06E3F71 /* DesktopFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = D84337DAF554DC6B8384C489 /* DesktopFixture.swift */; };
 		731EC2A0E5F0FF1593C66EE1 /* LiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88FD8DADF5AEE6DCCE5DF8B5 /* LiveSession.swift */; };
+		73C8E10AA078262957B2110E /* EditorCompatibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB76BD093E7D973CBE3D3660 /* EditorCompatibilityTests.swift */; };
+		7CF2C5701D9C97BF50F061F1 /* FixtureSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 679A843F6A42764BBAF5E326 /* FixtureSession.swift */; };
 		859DDDEDEAF18C94554A612E /* AccessBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF07CB8AC8330B6331816CC6 /* AccessBanner.swift */; };
 		860F604F7DF453988C57F940 /* InboxStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC8101AA9B9B7E52BF2CB12A /* InboxStudy.swift */; };
 		8A105AA159AE0491157B59A3 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C2E81F43AD3C56750ABCFC /* Palette.swift */; };
@@ -103,6 +106,7 @@
 		5D12188D5FA54D19DDE003A6 /* CaptureChord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureChord.swift; sourceTree = "<group>"; };
 		66023E2E0923091C51306A29 /* PinBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinBadge.swift; sourceTree = "<group>"; };
 		672BF0FAFE2DDA1B838813A2 /* ShotFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotFixtures.swift; sourceTree = "<group>"; };
+		679A843F6A42764BBAF5E326 /* FixtureSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixtureSession.swift; sourceTree = "<group>"; };
 		6E096ECF29A6F9FB369F2AFE /* InboxStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxStoreTests.swift; sourceTree = "<group>"; };
 		6EF7E272988378FE245761E0 /* LiveOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveOverlay.swift; sourceTree = "<group>"; };
 		706D75F296C3B6DFBE57A9C1 /* CaptureFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFlowTests.swift; sourceTree = "<group>"; };
@@ -132,6 +136,7 @@
 		EF07CB8AC8330B6331816CC6 /* AccessBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessBanner.swift; sourceTree = "<group>"; };
 		F0C40394A6388C10503FF4EB /* InboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxView.swift; sourceTree = "<group>"; };
 		F21EC8AE10F5271CC7E1BB72 /* Thumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Thumbnail.swift; sourceTree = "<group>"; };
+		FB76BD093E7D973CBE3D3660 /* EditorCompatibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorCompatibilityTests.swift; sourceTree = "<group>"; };
 		FE13C5067285BD8A5D36143C /* InboxViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxViewTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -241,6 +246,7 @@
 			isa = PBXGroup;
 			children = (
 				DEF9BD9BBEE541B3BB51C434 /* CaptureModel.swift */,
+				679A843F6A42764BBAF5E326 /* FixtureSession.swift */,
 				C5C2E81F43AD3C56750ABCFC /* Palette.swift */,
 				10E2944795CE3AA42F7A2E69 /* Capture */,
 				4F7D2B3B143A2E8C0DCC2866 /* Editor */,
@@ -264,6 +270,7 @@
 			isa = PBXGroup;
 			children = (
 				706D75F296C3B6DFBE57A9C1 /* CaptureFlowTests.swift */,
+				FB76BD093E7D973CBE3D3660 /* EditorCompatibilityTests.swift */,
 				6E096ECF29A6F9FB369F2AFE /* InboxStoreTests.swift */,
 				FE13C5067285BD8A5D36143C /* InboxViewTests.swift */,
 			);
@@ -378,6 +385,7 @@
 				441701CAAE7B41918DE6AAF4 /* CaptureChord.swift in Sources */,
 				3C06653E58B62665FD16C17F /* CaptureEditor.swift in Sources */,
 				0F9A1AB69782FFA6B64A79B9 /* CaptureModel.swift in Sources */,
+				7CF2C5701D9C97BF50F061F1 /* FixtureSession.swift in Sources */,
 				D1AF93D6A94A65629A3223A9 /* GlobalShortcut.swift in Sources */,
 				A848AC25A1E5E8C60FC59428 /* InboxApplication.swift in Sources */,
 				34F0D3D53398CD79E44BAC45 /* InboxCard.swift in Sources */,
@@ -408,6 +416,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DF85C91EA2589A2F148FB972 /* CaptureFlowTests.swift in Sources */,
+				73C8E10AA078262957B2110E /* EditorCompatibilityTests.swift in Sources */,
 				4CE51A924E6CA528EC49F574 /* InboxStoreTests.swift in Sources */,
 				223A659DBCD7CE69BDB1EE69 /* InboxViewTests.swift in Sources */,
 			);
@@ -427,6 +436,7 @@
 				718DA12F36A8D07FF06E3F71 /* DesktopFixture.swift in Sources */,
 				9DC11EE334F2519F0CE049B7 /* DesktopStudy.swift in Sources */,
 				8F5365394BE9F2F633B21A90 /* ExportStudy.swift in Sources */,
+				39706DBAF9103D2A301F89E0 /* FixtureSession.swift in Sources */,
 				DB1C015C0AE142CAC14496A1 /* GlobalShortcut.swift in Sources */,
 				860F604F7DF453988C57F940 /* InboxStudy.swift in Sources */,
 				0683451BFD2023A632DAF424 /* LiveCapture.swift in Sources */,
