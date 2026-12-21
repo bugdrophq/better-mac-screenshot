@@ -4,7 +4,18 @@ import SwiftUI
 @MainActor
 final class InboxModel: CaptureModel {
     let store: InboxStore
-    private(set) var snapshot = InboxSnapshot()
+    private(set) var snapshot = InboxSnapshot() {
+        didSet {
+            if let pdf, !pdf.matches(snapshot) { self.pdf = nil }
+        }
+    }
+    private(set) var pdf: ReportPDF?
+
+    func remember(_ document: ReportPDF) throws {
+        try document.version.validate(snapshot)
+        pdf = document
+    }
+
     private(set) var working = false
     private(set) var loaded = false
     private(set) var loadFailed = false
