@@ -32,8 +32,8 @@ struct ShotArtwork: View {
             .frame(width: shot.crop.width * scale, height: shot.crop.height * scale, alignment: .topLeading)
             .overlay {
                 Canvas { context, _ in
-                    for mark in shot.marks {
-                        draw(mark, context: &context)
+                    context.withCGContext { canvas in
+                        for mark in shot.marks { mark.draw(in: canvas, scale: scale) }
                     }
                 }
                 .allowsHitTesting(false)
@@ -46,7 +46,7 @@ struct ShotArtwork: View {
     }
 
     private func badge(for pin: Shot.Pin, number: Int) -> some View {
-        let center: CGPoint = CGPoint(x: pin.position.x * scale, y: pin.position.y * scale)
+        let center: CGPoint = ImageTransform(origin: .zero, scale: scale).display(pin.position)
         let size: CGFloat = interactive ? 26 : max(11, min(26, 26 * scale))
         let radius = size / 2
         let xPos = min(max(radius, center.x), shot.crop.width * scale - radius)
@@ -58,29 +58,5 @@ struct ShotArtwork: View {
             .accessibilityAddTraits(interactive ? .isButton : [])
             .accessibilityAction { select(pin.id) }
             .position(x: xPos, y: yPos)
-    }
-
-    private func draw(_ mark: Shot.Mark, context: inout GraphicsContext) {
-        guard let start = mark.points.first, let end = mark.points.last else { return }
-        var path = Path()
-        switch mark.tool {
-        case .pin: return
-        case .box:
-            let delta = CGSize(width: end.x - start.x, height: end.y - start.y)
-            path.addRect(CGRect(origin: start, size: delta).standardized)
-        case .draw:
-            path.addLines(mark.points)
-        case .arrow:
-            path.move(to: start)
-            path.addLine(to: end)
-            let angle = atan2(end.y - start.y, end.x - start.x)
-            for offset in [-0.48, 0.48] {
-                path.move(to: end)
-                path.addLine(to: CGPoint(x: end.x - 12 * cos(angle + offset), y: end.y - 12 * sin(angle + offset)))
-            }
-        }
-        let scaled = path.applying(CGAffineTransform(scaleX: scale, y: scale))
-        let style = StrokeStyle(lineWidth: max(1, scale * 3), lineCap: .round, lineJoin: .round)
-        context.stroke(scaled, with: .color(Palette.coral), style: style)
     }
 }
