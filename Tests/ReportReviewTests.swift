@@ -83,3 +83,80 @@ struct ReportReviewTests {
         #expect(model.review?.pages.map(\.id) == [review.pages[1].id])
     }
 }
+
+extension ReportReviewTests {
+    @Test("Deleting a draft keeps shared captures, another active report and exported files")
+    func deleteDraft() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = try await sample()
+        let review = try #require(model.review)
+        let folder = try await model.store.export(review, into: directory)
+        let first = review.version.report
+        model.closeReview()
+        model.browse(nil)
+        model.selection = Set(first.members)
+        await model.startReport("Keep collecting")
+        let other = try #require(model.filter)
+        model.collect(other.id)
+        model.browse(first.id)
+        await model.deleteReport(first)
+        #expect(model.activeID == other.id && model.filterID == nil)
+        #expect(model.selection.isEmpty && model.snapshot.reports == [other])
+        model.browse(other.id)
+        await model.deleteReport(other)
+        #expect(model.activeID == nil)
+        let reloaded = try await InboxStore(directory: directory).load()
+        #expect(reloaded.reports.isEmpty && reloaded.captures.count == 3)
+        for page in review.pages {
+            let url = folder.appending(path: "images").appending(path: page.filename)
+            #expect(try Data(contentsOf: url) == page.png)
+            let saved = try await model.store.open(page.id)
+            #expect(saved.pins.map(\.note) == page.notes)
+        }
+    }
+
+    @Test("Stale draft deletion refreshes the changed report and requires a new choice")
+    func staleDeletion() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = try await sample()
+        model.closeReview()
+        let original = try #require(model.filter)
+        _ = try await model.store.revise(original, title: "New title", members: original.members)
+        await model.deleteReport(original)
+        #expect(model.problem != nil && model.filter?.title == "New title")
+        #expect(model.snapshot.captures.count == 3)
+    }
+
+    @Test("Cancel a large review, retry, and export all pages in order")
+    func largeReview() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = InboxModel(store: InboxStore(directory: directory))
+        await model.startReport("Large report")
+        let context = try #require(
+            CGContext(
+                data: nil, width: 1440, height: 900, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let image = try #require(context.makeImage())
+        for number in 1...24 {
+            var shot = Shot.live(image, region: true)
+            shot.pins = [.init(position: CGPoint(x: 200, y: 300), note: "Screen \(number)")]
+            model.edit(shot)
+            await model.save()
+        }
+        model.startReview()
+        let task = try #require(model.reviewTask)
+        task.cancel()
+        await task.value
+        #expect(model.reviewTask == nil && model.review == nil && model.problem == nil && !model.working)
+        model.startReview()
+        await model.reviewTask?.value
+        let review = try #require(model.review)
+        #expect(review.pages.count == 24)
+        let folder = try await model.store.export(review, into: directory)
+        for (index, page) in review.pages.enumerated() {
+            #expect(page.notes == ["Screen \(index + 1)"])
+            let url = folder.appending(path: "images").appending(path: page.filename)
+            #expect(try Data(contentsOf: url) == page.png)
+        }
+    }
+}

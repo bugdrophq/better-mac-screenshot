@@ -19,6 +19,8 @@ final class InboxModel: CaptureModel {
     private(set) var exportTask: Task<Void, Never>?
     var reportSheet: ReportSheet?
     var showReport = false
+    private(set) var reviewTask: Task<Void, Never>?
+    var confirmDeleteReport = false
     var confirmDelete = false
     var confirmDiscard = false
 
@@ -29,7 +31,7 @@ final class InboxModel: CaptureModel {
 
     override var preventsCapture: Bool {
         review != nil || editing || working || reportSheet != nil || showReport || confirmDelete || confirmDiscard
-            || problem != nil
+            || confirmDeleteReport || problem != nil
     }
 
     override func prepareForCapture() {
@@ -144,13 +146,25 @@ final class InboxModel: CaptureModel {
         }
     }
 
+    func startReview() {
+        guard reviewTask == nil, !preventsCapture, !live.busy else { return }
+        reviewTask = Task {
+            defer { reviewTask = nil }
+            await prepareReview()
+        }
+    }
+
     func prepareReview() async {
         guard !preventsCapture, !live.busy, let filter else { return }
         working = true
         defer { working = false }
         do {
             let version = try ReportVersion(filter, in: snapshot)
-            review = try await store.review(version)
+            let prepared = try await store.review(version)
+            try Task.checkCancellation()
+            review = prepared
+        } catch is CancellationError {
+            return
         } catch ReviewError.changed {
             await refreshChangedReport()
         } catch {
@@ -203,6 +217,21 @@ final class InboxModel: CaptureModel {
         closeReview()
         selection = [id]
         await open(id)
+    }
+
+    func deleteReport(_ report: ReportSummary) async {
+        guard filterID == report.id, review == nil, !editing, !working, !live.busy else { return }
+        working = true
+        defer { working = false }
+        do {
+            snapshot = try await store.deleteReport(report)
+            if activeID == report.id { collect(nil) }
+            browse(nil)
+        } catch ReviewError.changed {
+            await refreshChangedReport()
+        } catch {
+            problem = "Couldn’t delete the report. \(error.localizedDescription)"
+        }
     }
 
     func deleteSelection() async {
