@@ -37,8 +37,8 @@ final class InboxModel: CaptureModel {
 
     var visible: [CaptureSummary] {
         guard let filter else { return snapshot.captures }
-        let ids = Set(filter.members)
-        return snapshot.captures.filter { ids.contains($0.id) }
+        let byID = Dictionary(uniqueKeysWithValues: snapshot.captures.map { ($0.id, $0) })
+        return filter.members.compactMap { byID[$0] }
     }
 
     var affectedReports: [String] {
@@ -128,8 +128,20 @@ final class InboxModel: CaptureModel {
         }
     }
 
+    func revise(_ report: ReportSummary, members: [UUID], title: String? = nil) async {
+        guard !working, !editing, !live.busy, filterID == report.id else { return }
+        working = true
+        defer { working = false }
+        do {
+            snapshot = try await store.revise(report, title: title ?? report.title, members: members)
+            selection.formIntersection(members)
+        } catch {
+            problem = "Couldn’t update the report. \(error.localizedDescription)"
+        }
+    }
+
     func deleteSelection() async {
-        guard !working, !selection.isEmpty else { return }
+        guard filterID == nil, !working, !selection.isEmpty else { return }
         working = true
         defer { working = false }
         do {

@@ -109,6 +109,21 @@ actor InboxStore {
         return (result, report.id)
     }
 
+    func revise(_ original: ReportSummary, title: String, members: [UUID]) throws -> InboxSnapshot {
+        let context = try context()
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw InboxError.title }
+        guard let report = try reports(context).first(where: { $0.id == original.id }),
+            report.summary == original, Set(members).count == members.count,
+            try Set(members).isSubset(of: Set(captures(context).map(\.id)))
+        else { throw InboxError.missing }
+        report.title = name
+        report.members = members
+        let result = try snapshot(context)
+        try context.save()
+        return result
+    }
+
     func delete(_ ids: Set<UUID>) throws -> InboxSnapshot {
         let context = try context()
         for report in try reports(context) where !ids.isDisjoint(with: report.members) {
