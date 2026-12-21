@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 
 @testable import BetterMacScreenshot
@@ -13,6 +13,23 @@ struct EditorSessionTests {
         let session = EditorSession(model: model)
         session.viewport.resize(CGSize(width: 640, height: 440), backing: 2)
         return session
+    }
+
+    @Test("The freehand cursor leaves the canvas visible around the pencil")
+    func transparentPencil() throws {
+        let cursor = CanvasInput.Surface.pencil
+        let data = try #require(cursor.image.tiffRepresentation)
+        let pixels = try #require(NSBitmapImageRep(data: data))
+        let thirdWidth = pixels.pixelsWide / 3
+        let thirdHeight = pixels.pixelsHigh / 3
+        // These points are inside the former circular background, away from the diagonal.
+        for (column, row) in [(thirdWidth, thirdHeight), (2 * thirdWidth, 2 * thirdHeight)] {
+            let color = try #require(pixels.colorAt(x: column, y: row))
+            #expect(color.alphaComponent == 0)
+        }
+        let center = try #require(pixels.colorAt(x: pixels.pixelsWide / 2, y: pixels.pixelsHigh / 2))
+        #expect(center.alphaComponent > 0.5)
+        #expect(cursor.hotSpot == CGPoint(x: 4, y: 18))
     }
 
     @Test("Pin edits coalesce and moves preserve identity after undo and redo")
