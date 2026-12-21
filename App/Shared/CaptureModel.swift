@@ -15,7 +15,7 @@ class CaptureModel {
             case .select: "cursorarrow"
             case .pin: "1.circle"
             case .arrow: "arrow.up.right"
-            case .draw: "pencil.tip"
+            case .draw: "pencil"
             case .box: "rectangle"
             }
         }

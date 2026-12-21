@@ -85,6 +85,12 @@ struct EditorSessionTests {
         editor.begin(at: CGPoint(x: 30, y: 30))
         editor.drag(to: CGPoint(x: 100, y: 100))
         editor.end(at: end)
+        if tool == .draw {
+            editor.choose(.select)
+            let middle = CGPoint(x: 100, y: 100)
+            editor.begin(at: middle)
+            editor.end(at: middle)
+        }
         let initial = try #require(editor.selectedMark)
         #expect(initial.points.first == CGPoint(x: 10, y: 10))
         editor.begin(at: end)
@@ -129,5 +135,63 @@ struct EditorSessionTests {
         editor.escape { Issue.record("Unexpected discard") }
         editor.end(at: point)
         #expect(editor.snapshot.marks.isEmpty && editor.preview == nil)
+    }
+}
+
+extension EditorSessionTests {
+    @Test("Draw starts fresh on a pin, a stroke or an endpoint, even at zoom")
+    func overlappingInk() throws {
+        let editor = session()
+        editor.viewport.zoom(to: 2)
+        editor.addPin(at: CGPoint(x: 300, y: 200))
+        editor.type("Total", for: try #require(editor.selection))
+        editor.choose(.draw)
+        let original = editor.snapshot
+        let center = editor.viewport.center
+        let tip = CGPoint(x: 400, y: center.y)
+        editor.begin(at: center)
+        editor.drag(to: CGPoint(x: 360, y: center.y + 1))
+        editor.end(at: tip)
+        let first = try #require(editor.snapshot.marks.first)
+        #expect(first.points.first == editor.viewport.pixel(center))
+        #expect(first.points.last == editor.viewport.pixel(tip))
+        #expect(editor.selection == nil)
+        editor.style(ink: .blue, width: 9)
+        editor.begin(at: tip)
+        editor.end(at: CGPoint(x: 365, y: 270))
+        editor.begin(at: CGPoint(x: 355, y: center.y))
+        editor.end(at: CGPoint(x: 355, y: 120))
+        let complete = editor.snapshot
+        #expect(complete.marks.count == 3)
+        #expect(complete.marks.first == first)
+        #expect(complete.pins == original.pins)
+        #expect(complete.marks.last?.ink == .blue)
+        editor.undo()
+        #expect(editor.snapshot.marks.count == 2)
+        editor.redo()
+        #expect(editor.snapshot == complete)
+        for _ in 0..<3 { editor.undo() }
+        #expect(editor.snapshot == original)
+    }
+}
+
+extension EditorSessionTests {
+    @Test("A selected dot moves instead of resizing a zero-size box")
+    func moveDot() throws {
+        let editor = session()
+        let point = editor.viewport.center
+        editor.choose(.draw)
+        editor.begin(at: point)
+        editor.end(at: point)
+        editor.choose(.select)
+        editor.begin(at: point)
+        editor.end(at: point)
+        let dot = try #require(editor.selectedMark)
+        let end = CGPoint(x: 400, y: 300)
+        editor.begin(at: point)
+        editor.end(at: end)
+        #expect(editor.selectedMark?.points == [editor.viewport.pixel(end)])
+        editor.undo()
+        #expect(editor.snapshot.marks == [dot])
     }
 }

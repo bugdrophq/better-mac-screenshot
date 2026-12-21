@@ -20,6 +20,21 @@ enum Ink: Int, CaseIterable, Codable, Sendable {
 }
 
 extension Shot.Mark {
+    mutating func appendSample(_ point: CGPoint, scale: CGFloat) {
+        guard let last = points.last, point != last else { return }
+        if points.count >= 2 {
+            let previous = points[points.count - 2]
+            let offset = CGSize(
+                width: (previous.x + point.x - 2 * last.x) / 4,
+                height: (previous.y + point.y - 2 * last.y) / 4)
+            // Smooth small jitter without rounding off intentional corners or changing saved paths.
+            if hypot(offset.width, offset.height) * scale <= 1.5 {
+                points[points.count - 1] = CGPoint(x: last.x + offset.width, y: last.y + offset.height)
+            }
+        }
+        points.append(point)
+    }
+
     var bounds: CGRect {
         guard let first = points.first else { return .zero }
         if tool != .draw, let last = points.last {
@@ -34,6 +49,7 @@ extension Shot.Mark {
         guard let start = points.first, let end = points.last else { return [] }
         if tool == .arrow { return [start, end] }
         let rect = bounds
+        if tool == .draw && rect.size == .zero { return [] }
         let topLeft = rect.origin
         let bottomRight = CGPoint(x: rect.maxX, y: rect.maxY)
         return [topLeft, CGPoint(x: bottomRight.x, y: topLeft.y), bottomRight, CGPoint(x: topLeft.x, y: bottomRight.y)]
@@ -45,7 +61,11 @@ extension Shot.Mark {
         switch tool {
         case .pin, .select: break
         case .box: path.addRect(CGRect(origin: start, size: end - start).standardized)
-        case .draw: path.addLines(between: points)
+        case .draw:
+            path.addLines(between: points)
+            if points.count == 1 {
+                path.addLine(to: CGPoint(x: start.x + 0.01, y: start.y))
+            }
         case .arrow:
             path.move(to: start)
             path.addLine(to: end)

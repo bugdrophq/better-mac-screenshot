@@ -95,12 +95,21 @@ private struct EditorWorkspace: View {
     private var toolbar: some View {
         HStack(spacing: 8) {
             ForEach(CaptureModel.Tool.allCases, id: \.self) { tool in
-                Button(tool.rawValue, systemImage: tool.icon) { editor.choose(tool) }
-                    .frame(width: 30, height: 30)
-                    .help("\(tool.rawValue) (\(tool.key.uppercased()))")
-                    .background(palette.accent.opacity(model.tool == tool ? 0.14 : 0), in: .rect(cornerRadius: 7))
-                    .foregroundStyle(model.tool == tool ? palette.accent : palette.ink)
-                    .accessibilityAddTraits(model.tool == tool ? .isSelected : [])
+                Button {
+                    editor.choose(tool)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: tool.icon)
+                        if tool == .draw { Text("Draw") }
+                    }
+                    .frame(width: tool == .draw ? 68 : 30, height: 30)
+                    .contentShape(.rect)
+                }
+                .accessibilityLabel(tool.rawValue)
+                .help("\(tool.rawValue) (\(tool.key.uppercased()))")
+                .background(palette.accent.opacity(model.tool == tool ? 0.14 : 0), in: .rect(cornerRadius: 7))
+                .foregroundStyle(model.tool == tool ? palette.accent : palette.ink)
+                .accessibilityAddTraits(model.tool == tool ? .isSelected : [])
             }
             styles
             Divider().frame(height: 18)
@@ -173,12 +182,13 @@ private struct EditorWorkspace: View {
                 }
             }
         } label: {
-            Image(systemName: "circle.fill")
-                .foregroundStyle(editor.ink.color)
-                .font(.title3)
-                .frame(width: 22, height: 24)
+            Capsule()
+                .fill(editor.ink.color)
+                .frame(width: 22, height: editor.thickness)
+                .frame(height: 24)
         }
         .accessibilityLabel("Stroke color and width")
+        .accessibilityValue("\(String(describing: editor.ink)), \(Int(editor.thickness)) pixels")
         .help("Stroke color and width")
         .menuStyle(.borderlessButton)
         .frame(width: 40)
