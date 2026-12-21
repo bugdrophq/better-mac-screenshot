@@ -102,3 +102,22 @@ func stableCaptureTarget() {
     var stale = CapturePress(display: 1, point: point, highlighted: first, current: other)
     #expect(stale.selection(at: point, size: bounds.size, current: other) == nil)
 }
+
+@Test("Editor placement converts top-left display points and respects the menu bar and Dock")
+func editorPosition() {
+    let screen = CGRect(x: -1440, y: 200, width: 1440, height: 900)
+    let quartz = CGRect(x: -1440, y: -200, width: 1440, height: 900)
+    let visible = CGRect(x: -1400, y: 200, width: 1400, height: 870)
+    func place(_ target: LiveTarget, width: CGFloat = 800) -> CGRect? {
+        target.editorFrame(
+            display: 7, quartz: quartz, screen: screen, visible: visible, size: CGSize(width: width, height: 600))
+    }
+    let top = CGRect(x: 0, y: 0, width: 60, height: 30)
+    #expect(place(.region(7, top)) == CGRect(x: -1400, y: 470, width: 800, height: 600))
+    #expect(place(.region(8, top)) == nil)
+    let middle = CGRect(x: 600, y: 300, width: 200, height: 200)
+    #expect(place(.region(7, middle)) == CGRect(x: -1140, y: 400, width: 800, height: 600))
+    let split = LiveTarget.window(5, CGRect(x: -100, y: 600, width: 500, height: 300))
+    #expect(place(split) == CGRect(x: -800, y: 200, width: 800, height: 600))
+    #expect(place(split, width: 1800)?.width == visible.width)
+}

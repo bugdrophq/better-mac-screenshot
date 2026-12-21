@@ -20,6 +20,23 @@ enum LiveTarget: Equatable {
         }
     }
 
+    func editorFrame(
+        display: CGDirectDisplayID, quartz: CGRect, screen: CGRect, visible: CGRect, size: CGSize
+    ) -> CGRect? {
+        guard let outline = outline(on: display, frame: quartz) else { return nil }
+        let local = outline.intersection(CGRect(origin: .zero, size: screen.size))
+        guard !local.isEmpty else { return nil }
+        let width = min(size.width, visible.width)
+        let height = min(size.height, visible.height)
+        let left = screen.minX + local.midX - width / 2
+        let bottom = screen.maxY - local.midY - height / 2
+        return CGRect(
+            x: max(visible.minX, min(left, visible.maxX - width)),
+            y: max(visible.minY, min(bottom, visible.maxY - height)),
+            width: width, height: height
+        )
+    }
+
     static func drag(from start: CGPoint, to end: CGPoint, size: CGSize) -> CGRect? {
         let delta = CGSize(width: end.x - start.x, height: end.y - start.y)
         guard max(abs(delta.width), abs(delta.height)) >= 4 else { return nil }

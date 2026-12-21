@@ -68,11 +68,14 @@ final class LiveSession: NSObject {
         host.makeKeyAndOrderFront(nil)
     }
 
-    func returnToReviewer() {
+    @discardableResult
+    func returnToReviewer() -> Bool {
         defer { reviewer = nil }
-        guard let reviewer, !reviewer.isTerminated, NSApp.isActive else { return }
+        guard let reviewer, !reviewer.isTerminated, NSApp.isActive else { return false }
         NSApp.yieldActivation(to: reviewer)
-        if reviewer.activate() { NSApp.hide(nil) }
+        guard reviewer.activate() else { return false }
+        NSApp.hide(nil)
+        return true
     }
 
     // Capture actions only check access. The Live view has a separate permission button.
@@ -128,7 +131,7 @@ final class LiveSession: NSObject {
             target = anchor?.selection(at: local, size: frame.size, current: current)
             if type == .leftMouseUp {
                 anchor = nil
-                if let target { commit(target) } else { target = current }
+                if let target { commit(target, display: display) } else { target = current }
             }
         default: break
         }
@@ -141,7 +144,19 @@ final class LiveSession: NSObject {
         }
     }
 
-    private func commit(_ selection: LiveTarget) {
+    private func positionEditor(for selection: LiveTarget, display: CGDirectDisplayID) {
+        let key = NSDeviceDescriptionKey("NSScreenNumber")
+        guard let host = inboxWindow, !host.styleMask.contains(.fullScreen),
+            let screen = NSScreen.screens.first(where: { $0.deviceDescription[key] as? CGDirectDisplayID == display }),
+            let frame = selection.editorFrame(
+                display: display, quartz: CGDisplayBounds(display), screen: screen.frame,
+                visible: screen.visibleFrame, size: host.frame.size
+            )
+        else { return }
+        host.setFrame(frame, display: false)
+    }
+
+    private func commit(_ selection: LiveTarget, display: CGDirectDisplayID) {
         committing = true
         work = Task { [weak self] in
             guard let self else { return }
@@ -153,6 +168,7 @@ final class LiveSession: NSObject {
                 for overlay in overlays { overlay.orderOut(nil) }
                 let image = try await LiveCapture.image(for: selection)
                 try Task.checkCancellation()
+                positionEditor(for: selection, display: display)
                 studio?.edit(.live(image, region: selection.isRegion))
             } catch {
                 guard !Task.isCancelled else { return }
@@ -188,6 +204,14 @@ final class LiveSession: NSObject {
         busy = false
         committing = false
         if message != nil || !access.granted { reviewer = nil }
+        defer {
+            inboxWindow = nil
+            studio = nil
+        }
+        if cancelled, reviewer != nil {
+            inboxWindow?.orderBack(nil)
+            if returnToReviewer() { return }
+        }
         if let inboxWindow {
             if NSApp.isActive {
                 show(inboxWindow)
@@ -195,8 +219,5 @@ final class LiveSession: NSObject {
                 inboxWindow.orderBack(nil)
             }
         }
-        if cancelled { returnToReviewer() }
-        inboxWindow = nil
-        studio = nil
     }
 }
