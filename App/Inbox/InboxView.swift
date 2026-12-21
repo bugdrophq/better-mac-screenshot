@@ -1,12 +1,176 @@
 import SwiftUI
 
 struct InboxView: View {
+    @Environment(\.colorScheme) private var scheme
+    @State private var model: InboxModel
+    @State private var shortcutVisible = false
+
+    init(model: InboxModel) {
+        _model = State(initialValue: model)
+    }
+
     var body: some View {
-        ContentUnavailableView("No Screenshots", systemImage: "photo.on.rectangle.angled")
-            .frame(minWidth: 360, minHeight: 240)
+        Group {
+            if model.editing {
+                editor
+            } else {
+                library
+            }
+        }
+        .frame(minWidth: 400, maxWidth: .infinity, minHeight: 260, maxHeight: .infinity)
+        .background(model.palette.canvas)
+        .foregroundStyle(model.palette.ink)
+        .tint(model.palette.accent)
+        .environment(model as CaptureModel)
+        .onChange(of: scheme, initial: true) { model.dark = scheme == .dark }
+        .disabled(model.working || model.live.busy)
+        .overlay {
+            if model.working {
+                ProgressView().padding(16).background(.regularMaterial, in: .rect(cornerRadius: 12))
+            }
+        }
+        .task { await model.load() }
+        .sheet(isPresented: $model.showReport) { StartReportView(model: model) }
+        .alert("Inbox", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
+            Button("OK") { model.problem = nil }
+        } message: {
+            Text(model.problem ?? "")
+        }
+    }
+
+    private var editor: some View {
+        VStack(spacing: 0) {
+            if let title = model.destination {
+                Label(title, systemImage: "doc.text").lineLimit(1).padding(.top, 12)
+            }
+            CaptureEditor(
+                save: { Task { await model.save() } },
+                discard: { model.confirmDiscard = true }
+            )
+        }
+        .alert("Discard changes?", isPresented: $model.confirmDiscard) {
+            Button("Keep Editing", role: .cancel) {}
+            Button("Discard", role: .destructive) { model.discard() }
+        }
+    }
+
+    private var library: some View {
+        VStack(spacing: 0) {
+            if !model.snapshot.captures.isEmpty || !model.snapshot.reports.isEmpty {
+                header
+                Divider()
+            }
+            if model.showAccess && !model.live.access.granted {
+                AccessBanner(access: model.live.access)
+            } else if let message = model.live.message {
+                Label(message, systemImage: "exclamationmark.triangle").padding(12)
+            }
+            if model.visible.isEmpty {
+                empty
+            } else {
+                InboxGrid(model: model)
+            }
+            Divider()
+            footer
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if model.showAccess && !model.live.access.granted { model.live.access.refresh() }
+        }
+    }
+
+    private var empty: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "photo.stack")
+                .font(.system(size: 40, weight: .light))
+                .foregroundStyle(model.palette.accent)
+                .accessibilityHidden(true)
+            Text(model.filter == nil ? "No Screenshots" : "No Screenshots in Report")
+                .font(.title2.weight(.semibold))
+            if !model.loaded && model.loadFailed {
+                Button("Retry") { Task { await model.load() } }
+            } else if model.snapshot.reports.isEmpty {
+                actions
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+
+    private var header: some View {
+        HStack(spacing: 14) {
+            if let filter = model.filter {
+                Button("Inbox", systemImage: "chevron.left") { model.browse(nil) }
+                    .buttonStyle(.plain)
+                Text(filter.title).font(.title2.bold()).lineLimit(1)
+                if filter.id != model.activeID {
+                    Button("Resume") { model.collect(filter.id) }
+                }
+            } else {
+                Label("Inbox", systemImage: "tray").font(.title2.bold())
+            }
+            Spacer()
+            actions
+        }
+        .padding(20)
+        .background(model.palette.surface)
+    }
+
+    private var actions: some View {
+        HStack(spacing: 14) {
+            Button("Start Report", systemImage: "doc.badge.plus") {
+                model.selection.removeAll()
+                model.showReport = true
+            }
+            .buttonStyle(.plain)
+            Button("Capture Screenshot", systemImage: "viewfinder") { model.capture() }
+                .primaryAction(model.palette)
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 14) {
+            if !model.snapshot.reports.isEmpty {
+                Menu("Reports", systemImage: "doc.on.doc") {
+                    Button("All Screenshots") { model.browse(nil) }
+                    Divider()
+                    ForEach(model.snapshot.reports) { report in
+                        Button("\(report.title) (\(report.members.count))") { model.browse(report.id) }
+                    }
+                }
+                .fixedSize()
+            }
+            if let active = model.active {
+                Button {
+                    model.browse(active.id)
+                } label: {
+                    Label("Adding to \(active.title)", systemImage: "record.circle").lineLimit(1)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(model.palette.accent)
+                Button("Stop") { model.collect(nil) }
+            }
+            Spacer()
+            let shortcut = GlobalShortcut.shared
+            Button {
+                shortcutVisible.toggle()
+            } label: {
+                Label(
+                    shortcut.problem != nil
+                        ? "Shortcut unavailable" : shortcut.active ? shortcut.chord.display : "Shortcut",
+                    systemImage: "keyboard"
+                )
+            }
+            .buttonStyle(.plain)
+            .help("Change capture shortcut")
+            .popover(isPresented: $shortcutVisible) { ShortcutControl().padding(20) }
+        }
+        .padding(.horizontal, 20)
+        .frame(height: 44)
+        .background(model.palette.surface)
     }
 }
 
-#Preview {
-    InboxView()
+#Preview("Empty inbox") {
+    let store = InboxStore(directory: URL.temporaryDirectory.appending(path: UUID().uuidString))
+    InboxView(model: InboxModel(store: store)).frame(width: 760, height: 510)
 }

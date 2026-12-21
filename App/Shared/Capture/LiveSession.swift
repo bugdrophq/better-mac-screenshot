@@ -1,0 +1,202 @@
+import SwiftUI
+
+@MainActor
+@Observable
+final class LiveSession: NSObject {
+    private(set) var busy = false
+    private(set) var committing = false
+    private(set) var target: LiveTarget?
+    private(set) var message: String?
+    let access = ScreenAccess()
+    private var reviewer: NSRunningApplication?
+    private weak var studio: CaptureModel?
+    private weak var inboxWindow: NSWindow?
+    private var overlays: [OrbitWindow] = []
+    private var windows: [LiveTarget] = []
+    private var anchor: CapturePress?
+    private var work: Task<Void, Never>?
+
+    override init() {
+        super.init()
+        let center = NotificationCenter.default
+        for name in [NSApplication.didResignActiveNotification, NSApplication.didChangeScreenParametersNotification] {
+            center.addObserver(self, selector: #selector(interrupted(_:)), name: name, object: nil)
+        }
+    }
+
+    func triggerShortcut(_ model: CaptureModel, host: NSWindow) {
+        guard !busy else { return }
+        let front = NSWorkspace.shared.frontmostApplication
+        let previous = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : front
+        if model.preventsCapture {
+            // Keep the unfinished capture intact, including any current text edit.
+            model.revealEditor()
+            show(host)
+            return
+        }
+        model.prepareForCapture()
+        message = nil
+        guard access.refresh() else {
+            show(host)
+            return
+        }
+        reviewer = previous
+        busy = true
+        inboxWindow = host
+        if NSApp.isHidden { NSApp.unhideWithoutActivation() }
+        host.orderOut(nil)
+        NSApp.activate()
+        work = Task { [weak self] in
+            for _ in 0..<40 {
+                if NSApp.isActive { break }
+                do { try await Task.sleep(for: .milliseconds(25)) } catch { return }
+            }
+            guard let self, !Task.isCancelled else { return }
+            guard NSApp.isActive else {
+                message = "Couldn’t activate selection. Try again."
+                finish()
+                return
+            }
+            present(model, host: host)
+        }
+    }
+
+    private func show(_ host: NSWindow) {
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        if host.isMiniaturized { host.deminiaturize(nil) }
+        NSApp.activate()
+        host.makeKeyAndOrderFront(nil)
+    }
+
+    func returnToReviewer() {
+        defer { reviewer = nil }
+        guard let reviewer, !reviewer.isTerminated, NSApp.isActive else { return }
+        NSApp.yieldActivation(to: reviewer)
+        if reviewer.activate() { NSApp.hide(nil) }
+    }
+
+    // Capture actions only check access. The Live view has a separate permission button.
+    func begin(_ model: CaptureModel) {
+        guard !busy, !model.preventsCapture, let host = NSApp.keyWindow else { return }
+        message = nil
+        guard access.refresh() else { return }
+        guard NSApp.isActive else {
+            message = "Return to the app and select again."
+            return
+        }
+        reviewer = nil
+        present(model, host: host)
+    }
+
+    private func present(_ model: CaptureModel, host: NSWindow) {
+        let start = Date.now
+        overlays = NSScreen.screens.compactMap {
+            OrbitWindow(screen: $0, session: self, studio: model, start: start)
+        }
+        guard let first = overlays.first else {
+            message = "No display available."
+            finish()
+            return
+        }
+        busy = true
+        studio = model
+        inboxWindow = host
+        host.orderOut(nil)
+        windows = LiveCapture.windows()
+        for overlay in overlays {
+            overlay.orderFrontRegardless()
+            overlay.highlightUnderPointer()
+        }
+        first.makeKey()
+    }
+
+    func pointer(_ type: NSEvent.EventType, at local: CGPoint, display: CGDirectDisplayID, frame: CGRect) {
+        guard busy, !committing else { return }
+        let global = CGPoint(x: local.x + frame.minX, y: local.y + frame.minY)
+        switch type {
+        case .mouseMoved:
+            if anchor == nil { target = hit(global) }
+        case .leftMouseDown:
+            windows = LiveCapture.windows()
+            let current = hit(global)
+            anchor = CapturePress(display: display, point: local, highlighted: target, current: current)
+            target = current
+        case .leftMouseDragged, .leftMouseUp:
+            guard anchor?.display == display else { return }
+            if type == .leftMouseUp { windows = LiveCapture.windows() }
+            let current = hit(global)
+            target = anchor?.selection(at: local, size: frame.size, current: current)
+            if type == .leftMouseUp {
+                anchor = nil
+                if let target { commit(target) } else { target = current }
+            }
+        default: break
+        }
+    }
+
+    private func hit(_ point: CGPoint) -> LiveTarget? {
+        windows.first { candidate in
+            guard case .window(_, let bounds) = candidate else { return false }
+            return bounds.contains(point)
+        }
+    }
+
+    private func commit(_ selection: LiveTarget) {
+        committing = true
+        work = Task { [weak self] in
+            guard let self else { return }
+            do {
+                if studio?.reduce == false && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                try Task.checkCancellation()
+                for overlay in overlays { overlay.orderOut(nil) }
+                let image = try await LiveCapture.image(for: selection)
+                try Task.checkCancellation()
+                studio?.edit(.live(image, region: selection.isRegion))
+            } catch {
+                guard !Task.isCancelled else { return }
+                if access.refresh() {
+                    message = "Couldn’t capture that selection. Try again or drag a region."
+                }
+            }
+            finish()
+        }
+    }
+
+    @objc private func interrupted(_: Notification) {
+        cancel()
+    }
+
+    func cancel() {
+        guard busy else { return }
+        work?.cancel()
+        finish(cancelled: true)
+    }
+
+    private func finish(cancelled: Bool = false) {
+        work = nil
+        target = nil
+        anchor = nil
+        windows = []
+        for overlay in overlays {
+            overlay.orderOut(nil)
+            overlay.contentView = nil
+            overlay.close()
+        }
+        overlays = []
+        busy = false
+        committing = false
+        if message != nil || !access.granted { reviewer = nil }
+        if let inboxWindow {
+            if NSApp.isActive {
+                show(inboxWindow)
+            } else {
+                inboxWindow.orderBack(nil)
+            }
+        }
+        if cancelled { returnToReviewer() }
+        inboxWindow = nil
+        studio = nil
+    }
+}

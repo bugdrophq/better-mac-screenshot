@@ -1,0 +1,83 @@
+import SwiftUI
+
+struct InboxCard: View {
+    @Environment(CaptureModel.self) private var model
+    @State private var thumbnail: Shot?
+    @State private var unavailable = false
+    let item: CaptureSummary
+    let store: InboxStore
+    let selected: Bool
+    let select: () -> Void
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: select) {
+            VStack(spacing: 0) {
+                preview
+                    .frame(height: 144)
+                    .background(model.palette.ink.opacity(0.045))
+                HStack {
+                    Image(systemName: item.region ? "viewfinder" : "macwindow")
+                    Text(item.date, style: .time).monospacedDigit()
+                    Spacer()
+                    if item.pinCount > 0 {
+                        Label(item.pinCount.formatted(), systemImage: "bubble.left")
+                    }
+                }
+                .foregroundStyle(model.palette.muted)
+                .padding(12)
+            }
+            .background(model.palette.surface, in: .rect(cornerRadius: 12))
+            .clipShape(.rect(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(
+                        selected ? model.palette.accent : model.palette.ink.opacity(0.1),
+                        lineWidth: selected ? 2 : 1)
+            }
+            .overlay(alignment: .topTrailing) {
+                if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(model.palette.onAccent, model.palette.accent)
+                        .padding(8)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(TapGesture(count: 2).onEnded { open() })
+        .accessibilityLabel(item.region ? "Region" : "Window")
+        .accessibilityValue("\(item.date.formatted()), \(item.pinCount) comments, \(item.width) by \(item.height)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAction(named: "Edit", open)
+        .help("\(item.width) × \(item.height) px")
+        .task(id: item.revision) {
+            unavailable = false
+            do {
+                let shot = try await store.open(item.id, thumbnail: true)
+                try Task.checkCancellation()
+                thumbnail = shot
+            } catch {
+                if !Task.isCancelled { unavailable = true }
+            }
+        }
+        .onDisappear { thumbnail = nil }
+    }
+
+    private var preview: some View {
+        GeometryReader { proxy in
+            ZStack {
+                if unavailable {
+                    Label("Preview unavailable", systemImage: "photo.badge.exclamationmark")
+                } else if let thumbnail {
+                    let scale = min(proxy.size.width / thumbnail.crop.width, proxy.size.height / thumbnail.crop.height)
+                    ShotArtwork(shot: thumbnail, scale: scale).allowsHitTesting(false)
+                } else {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+}

@@ -1,0 +1,142 @@
+import SwiftUI
+
+@Observable
+@MainActor
+final class InboxModel: CaptureModel {
+    let store: InboxStore
+    private(set) var snapshot = InboxSnapshot()
+    private(set) var working = false
+    private(set) var loaded = false
+    private(set) var loadFailed = false
+    private(set) var activeID: UUID?
+    private(set) var filterID: UUID?
+    private var reopening = false
+    var selection = Set<UUID>()
+    var problem: String?
+    var showAccess = false
+    var showReport = false
+    var confirmDelete = false
+    var confirmDiscard = false
+
+    init(store: InboxStore = InboxStore()) {
+        self.store = store
+        super.init()
+    }
+
+    override var preventsCapture: Bool {
+        editing || working || showReport || confirmDelete || confirmDiscard || problem != nil
+    }
+
+    override func prepareForCapture() {
+        showAccess = true
+    }
+
+    var active: ReportSummary? { snapshot.reports.first { $0.id == activeID } }
+    var filter: ReportSummary? { snapshot.reports.first { $0.id == filterID } }
+    var destination: String? { reopening ? nil : active?.title }
+
+    var visible: [CaptureSummary] {
+        guard let filter else { return snapshot.captures }
+        let ids = Set(filter.members)
+        return snapshot.captures.filter { ids.contains($0.id) }
+    }
+
+    var affectedReports: [String] {
+        snapshot.reports.filter { !selection.isDisjoint(with: $0.members) }.map(\.title)
+    }
+
+    func browse(_ id: UUID?) {
+        filterID = id
+        selection.removeAll()
+    }
+
+    func collect(_ id: UUID?) {
+        activeID = id
+        if let id { browse(id) }
+    }
+
+    func capture() {
+        guard !preventsCapture else { return }
+        prepareForCapture()
+        live.begin(self)
+    }
+
+    func load() async {
+        guard !loaded, !working else { return }
+        working = true
+        defer { working = false }
+        do {
+            snapshot = try await store.load()
+            loaded = true
+        } catch {
+            loadFailed = true
+            problem = "Couldn’t open the inbox. \(error.localizedDescription)"
+        }
+    }
+
+    func open(_ id: UUID) async {
+        guard !preventsCapture, !live.busy else { return }
+        working = true
+        defer { working = false }
+        do {
+            let shot = try await store.open(id)
+            reopening = true
+            edit(shot)
+        } catch {
+            problem = "Couldn’t open the screenshot. \(error.localizedDescription)"
+        }
+    }
+
+    func save() async {
+        guard editing, !working else { return }
+        working = true
+        defer { working = false }
+        do {
+            snapshot = try await store.save(draft, editing: reopening, reportID: activeID)
+            loaded = true
+            if !reopening && filterID != nil { browse(activeID) }
+            selection = [draft.id]
+            discard()
+        } catch {
+            problem = "Couldn’t save. Your edits are still open. \(error.localizedDescription)"
+        }
+    }
+
+    func discard() {
+        editing = false
+        reopening = false
+        draft = Shot()
+        live.returnToReviewer()
+    }
+
+    func startReport(_ title: String) async {
+        guard !working else { return }
+        working = true
+        defer { working = false }
+        do {
+            let (updated, id) = try await store.startReport(title, selection: selection)
+            snapshot = updated
+            loaded = true
+            if selection.isEmpty {
+                collect(id)
+            } else {
+                collect(nil)
+                browse(id)
+            }
+        } catch {
+            problem = "Couldn’t start the report. \(error.localizedDescription)"
+        }
+    }
+
+    func deleteSelection() async {
+        guard !working, !selection.isEmpty else { return }
+        working = true
+        defer { working = false }
+        do {
+            snapshot = try await store.delete(selection)
+            selection.removeAll()
+        } catch {
+            problem = "Couldn’t delete the selection. \(error.localizedDescription)"
+        }
+    }
+}
