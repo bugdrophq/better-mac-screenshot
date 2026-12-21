@@ -93,7 +93,7 @@ Click to place a pin and type a note. Open the comments sidebar to review notes
 together. In Pin or Select mode, click a pin to focus its comment. The sidebar
 also lets you jump to a pin.
 
-Choose **Draw** (D) to draw over existing annotations. Click for a dot, or
+Choose the pencil (D) to draw over existing annotations. Click for a dot, or
 drag for a stroke. Each stroke has its own undo step. The sample and number
 beside the rectangle show the current color and width in image pixels.
 Switch to **Select** (V) to move a stroke or change its style.

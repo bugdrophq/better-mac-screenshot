@@ -98,12 +98,9 @@ private struct EditorWorkspace: View {
                 Button {
                     editor.choose(tool)
                 } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: tool.icon)
-                        if tool == .draw { Text("Draw") }
-                    }
-                    .frame(width: tool == .draw ? 68 : 30, height: 30)
-                    .contentShape(.rect)
+                    Image(systemName: tool.icon)
+                        .frame(width: 30, height: 30)
+                        .contentShape(.rect)
                 }
                 .accessibilityLabel(tool.rawValue)
                 .help("\(tool.rawValue) (\(tool.key.uppercased()))")

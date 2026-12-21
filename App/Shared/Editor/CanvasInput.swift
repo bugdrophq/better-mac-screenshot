@@ -22,15 +22,19 @@ struct CanvasInput: NSViewRepresentable {
             didSet { if drawing != oldValue { window?.invalidateCursorRects(for: self) } }
         }
 
-        private static let pencil: NSCursor = {
-            guard let image = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil)
+        static let pencil: NSCursor = {
+            guard let symbol = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil),
+                let ink = symbol.withSymbolConfiguration(.init(paletteColors: [.black])),
+                let edge = symbol.withSymbolConfiguration(.init(paletteColors: [.white]))
             else { return .crosshair }
             let icon = NSImage(size: NSSize(width: 22, height: 22), flipped: false) { bounds in
-                NSColor.white.setFill()
-                NSBezierPath(ovalIn: bounds).fill()
-                NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
-                    image.draw(in: bounds.insetBy(dx: 2, dy: 2))
+                let frame = bounds.insetBy(dx: 2, dy: 2)
+                // A narrow contour keeps the pencil legible over dark pixels without a backdrop.
+                for offset in [CGFloat(-0.75), 0.75] {
+                    edge.draw(in: frame.offsetBy(dx: offset, dy: 0))
+                    edge.draw(in: frame.offsetBy(dx: 0, dy: offset))
                 }
+                ink.draw(in: frame)
                 return true
             }
             return NSCursor(image: icon, hotSpot: NSPoint(x: 4, y: 18))
