@@ -66,7 +66,34 @@ actor PNGRenderer {
         else { throw Failure.encoding }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { throw Failure.encoding }
-        return AnnotatedPNG(image: image, data: data as Data)
+        return AnnotatedPNG(image: image, data: try flattened(data as Data))
+    }
+
+    // ImageIO can emit EXIF even for a newly rendered bitmap. Remove whole ancillary
+    // chunks from our own encoder output, preserving color information and pixel data.
+    private func flattened(_ encoded: Data) throws -> Data {
+        var offset = 8  // PNG signature
+        var clean = Data()
+        var start = 0
+        while offset + 12 <= encoded.count {
+            let length = encoded[offset..<(offset + 4)].reduce(0) { ($0 << 8) | Int($1) }
+            let end = offset + 12 + length  // length, type, payload and checksum
+            guard end <= encoded.count,
+                let type = String(data: encoded[(offset + 4)..<(offset + 8)], encoding: .ascii)
+            else { throw Failure.encoding }
+            switch type {
+            case "eXIf", "tEXt", "iTXt", "zTXt", "tIME":
+                clean.append(encoded[start..<offset])
+                start = end
+            case "IEND":
+                if start == 0 && end == encoded.count { return encoded }
+                clean.append(encoded[start..<end])
+                return clean
+            default: break
+            }
+            offset = end
+        }
+        throw Failure.encoding
     }
 
     private func drawPins(_ pins: [Shot.Pin], in frame: CGRect, context: CGContext) throws {
