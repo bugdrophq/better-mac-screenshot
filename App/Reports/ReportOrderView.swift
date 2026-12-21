@@ -74,7 +74,8 @@ struct ReportOrderView: View {
 
     private func row(_ item: CaptureSummary?, index: Int, id: UUID) -> some View {
         let active = selected == id
-        return Button {
+        let description = item.map { "\($0.region ? "Region" : "Window"), \($0.commentCountLabel)" } ?? "Unavailable"
+        let button = Button {
             model.selection = [id]
         } label: {
             HStack(spacing: 9) {
@@ -101,17 +102,19 @@ struct ReportOrderView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Screenshot \(index + 1) of \(report.members.count)")
+        .accessibilityValue(description)
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityAction(named: "Move earlier") { move(id, by: -1) }
         .accessibilityAction(named: "Move later") { move(id, by: 1) }
-        .frame(height: ReportDrag.height)
-        .opacity(drag?.source == index ? 0.55 : 1)
-        .overlay(alignment: (drag?.source ?? 0) < index ? .bottom : .top) {
-            if drag?.target == index, drag?.source != index {
-                Capsule().fill(model.palette.accent).frame(height: 3)
+        return button.frame(height: ReportDrag.height)
+            .opacity(drag?.source == index ? 0.55 : 1)
+            .overlay(alignment: (drag?.source ?? 0) < index ? .bottom : .top) {
+                if drag?.target == index, drag?.source != index {
+                    Capsule().fill(model.palette.accent).frame(height: 3)
+                }
             }
-        }
-        .simultaneousGesture(reorder(index, id: id))
+            .simultaneousGesture(reorder(index, id: id))
     }
 
     private func reorder(_ index: Int, id: UUID) -> some Gesture {

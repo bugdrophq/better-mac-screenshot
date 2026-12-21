@@ -137,6 +137,20 @@ final class EditorSession {
         if selection == id { selection = nil }
     }
 
+    @discardableResult
+    func nudgePin(by delta: CGSize) -> Bool {
+        guard editingNote == nil, interaction == nil, let selection,
+            let index = model.draft.pins.firstIndex(where: { $0.id == selection })
+        else { return false }
+        let before = snapshot
+        let point = before.pins[index].position
+        let next = CGPoint(x: point.x + delta.width, y: point.y + delta.height).clamped(to: rect)
+        model.draft.pins[index].position = next
+        viewport.reveal(next)
+        record(before)
+        return true
+    }
+
     func deleteSelection() {
         guard interaction == nil, let selection else { return }
         if pendingPin == selection {
