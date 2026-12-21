@@ -207,13 +207,14 @@ struct InboxView: View {
                 shortcutVisible.toggle()
             } label: {
                 Label(
-                    shortcut.problem != nil
+                    (shortcut.enabled && !shortcut.active)
+                        || (GlobalShortcut.shelf.enabled && !GlobalShortcut.shelf.active)
                         ? "Shortcut unavailable" : shortcut.active ? shortcut.chord.display : "Shortcut",
                     systemImage: "keyboard"
                 )
             }
             .buttonStyle(.plain)
-            .help("Change capture shortcut")
+            .help("Change shortcuts")
             .popover(isPresented: $shortcutVisible) { ShortcutControl().padding(20) }
         }
         .padding(.horizontal, 20)

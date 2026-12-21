@@ -1,23 +1,38 @@
 import SwiftUI
 
 struct ShortcutControl: View {
-    private let shortcut = GlobalShortcut.shared
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ShortcutRow(shortcut: .shared)
+            #if !PLAYGROUND
+                Divider()
+                ShortcutRow(shortcut: .shelf)
+            #endif
+        }
+        .frame(minWidth: 280)
+    }
+}
+
+private struct ShortcutRow: View {
+    let shortcut: GlobalShortcut
 
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                Text("Global shortcut").foregroundStyle(.secondary)
+                Text(shortcut.action.name)
+                Spacer()
                 Button(shortcut.recording ? "Press keys…" : shortcut.active ? shortcut.chord.display : "Set shortcut") {
                     shortcut.recording.toggle()
                 }
-                .accessibilityLabel("Change capture shortcut")
+                .accessibilityLabel("Change shortcut for \(shortcut.action.name)")
                 .accessibilityValue(shortcut.active ? shortcut.chord.display : "Off")
                 .help("Record a new global shortcut")
                 Menu("Options", systemImage: "ellipsis.circle") {
-                    Button("Restore \(CaptureChord.standard.display)") { shortcut.apply(.standard) }
-                    if shortcut.active {
+                    Button("Restore \(shortcut.action.standard.display)") { shortcut.apply(shortcut.action.standard) }
+                    if shortcut.enabled {
                         Button("Disable Shortcut") { shortcut.disable() }
-                    } else {
+                    }
+                    if !shortcut.active {
                         Button("Enable \(shortcut.chord.display)") { shortcut.apply(shortcut.chord) }
                     }
                 }
@@ -28,7 +43,7 @@ struct ShortcutControl: View {
             if shortcut.recording {
                 Text("Use Control or Command with a letter or number. Esc cancels.")
                     .foregroundStyle(.secondary)
-                    .background(Recorder())
+                    .background(Recorder(shortcut: shortcut))
             } else if let problem = shortcut.problem {
                 Label(problem, systemImage: "exclamationmark.triangle")
             }
@@ -40,27 +55,33 @@ struct ShortcutControl: View {
 
 // Read one key combination only while this control is the first responder.
 private struct Recorder: NSViewRepresentable {
-    func makeNSView(context: Context) -> Input { Input() }
+    let shortcut: GlobalShortcut
+    func makeNSView(context: Context) -> Input {
+        let view = Input()
+        view.shortcut = shortcut
+        return view
+    }
     func updateNSView(_ nsView: Input, context: Context) {}
 
     final class Input: NSView {
+        weak var shortcut: GlobalShortcut?
         override var acceptsFirstResponder: Bool { true }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             Task { @MainActor [weak self] in
-                guard let self, GlobalShortcut.shared.recording else { return }
+                guard let self, shortcut?.recording == true else { return }
                 window?.makeFirstResponder(self)
             }
         }
 
         override func resignFirstResponder() -> Bool {
-            GlobalShortcut.shared.recording = false
+            shortcut?.recording = false
             return true
         }
 
         override func performKeyEquivalent(with event: NSEvent) -> Bool {
-            guard window?.firstResponder === self, GlobalShortcut.shared.recording else { return false }
+            guard window?.firstResponder === self, shortcut?.recording == true else { return false }
             keyDown(with: event)
             return true
         }
@@ -68,7 +89,7 @@ private struct Recorder: NSViewRepresentable {
         override func keyDown(with event: NSEvent) {
             guard !event.isARepeat else { return }
             if event.keyCode == 53 {
-                GlobalShortcut.shared.recording = false
+                shortcut?.recording = false
                 return
             }
             let chord = CaptureChord.recorded(
@@ -78,7 +99,7 @@ private struct Recorder: NSViewRepresentable {
                 NSSound.beep()
                 return
             }
-            GlobalShortcut.shared.apply(chord)
+            shortcut?.apply(chord)
         }
     }
 }
