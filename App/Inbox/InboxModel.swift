@@ -15,6 +15,8 @@ final class InboxModel: CaptureModel {
     var problem: String?
     var showAccess = false
     private(set) var review: ReportReview?
+    private(set) var exportedFolder: String?
+    private(set) var exportTask: Task<Void, Never>?
     var reportSheet: ReportSheet?
     var showReport = false
     var confirmDelete = false
@@ -171,6 +173,29 @@ final class InboxModel: CaptureModel {
 
     func closeReview() {
         review = nil
+        exportedFolder = nil
+    }
+
+    func exportReport(to parent: URL) {
+        guard let review, !working else { return }
+        working = true
+        exportedFolder = nil
+        exportTask = Task {
+            defer {
+                working = false
+                exportTask = nil
+            }
+            do {
+                let folder = try await store.export(review, into: parent)
+                exportedFolder = folder.lastPathComponent
+            } catch is CancellationError {
+                return
+            } catch ReviewError.changed {
+                await refreshChangedReport()
+            } catch {
+                problem = "Couldn’t export the report. \(error.localizedDescription)"
+            }
+        }
     }
 
     func editReviewed(_ id: UUID) async {

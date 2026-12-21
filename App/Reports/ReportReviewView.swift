@@ -4,6 +4,24 @@ struct ReportReviewView: View {
     let model: InboxModel
     let review: ReportReview
 
+    private func export() {
+        if let id = FixtureSession.id {
+            model.exportReport(to: FixtureSession.directory(for: id))
+            return
+        }
+        guard let window = NSApp.keyWindow, window.attachedSheet == nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Export Here"
+        panel.message = "Create a new report folder in the selected location."
+        panel.beginSheetModal(for: window) { response in
+            if response == .OK, let parent = panel.url { model.exportReport(to: parent) }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
@@ -11,8 +29,15 @@ struct ReportReviewView: View {
                     .keyboardShortcut(.cancelAction)
                 Text("Review").font(.title2.bold())
                 Spacer()
-                Text(review.pages.count == 1 ? "1 screenshot" : "\(review.pages.count) screenshots")
-                    .foregroundStyle(model.palette.muted)
+                if let folder = model.exportedFolder {
+                    Label("Saved \(folder)", systemImage: "checkmark.circle").lineLimit(1)
+                } else {
+                    Text(review.pages.count == 1 ? "1 screenshot" : "\(review.pages.count) screenshots")
+                        .foregroundStyle(model.palette.muted)
+                }
+                Button("Export Report…", systemImage: "square.and.arrow.up", action: export)
+                    .keyboardShortcut("e")
+                    .primaryAction(model.palette)
             }
             .padding(20)
             .background(model.palette.surface)
