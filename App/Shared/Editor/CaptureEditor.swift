@@ -13,6 +13,7 @@ struct CaptureEditor: View {
 
 private struct EditorWorkspace: View {
     @State private var editor: EditorSession
+    @State private var exporting = false
     let save: () -> Void
     let discard: () -> Void
     private var model: CaptureModel { editor.model }
@@ -34,6 +35,7 @@ private struct EditorWorkspace: View {
             }
             toolbar
         }
+        .sheet(isPresented: $exporting) { PNGPreview(shot: model.draft) }
         .onExitCommand {
             #if PLAYGROUND
                 editor.escape(discard: {})
@@ -67,6 +69,14 @@ private struct EditorWorkspace: View {
             Button("Fit") { editor.viewport.fit() }
                 .help("Fit to window (⌘0)")
             Spacer()
+            if model.draft.image != nil {
+                Button("Export PNG…") {
+                    editor.endNote()
+                    exporting = true
+                }
+                .disabled(editor.interaction != nil)
+                .keyboardShortcut("e")
+            }
             Button("Comments", systemImage: "sidebar.right") { model.inspector.toggle() }
                 .foregroundStyle(model.inspector ? palette.accent : palette.ink)
                 .keyboardShortcut("i", modifiers: [.command, .option])

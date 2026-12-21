@@ -4,7 +4,8 @@ A native macOS app for collecting screenshots, pinning comments to the details
 that matter, and assembling a QA report with annotated images.
 
 **Status** — M1 has window and region capture, editable annotations, a local
-inbox and report drafts. Report ordering, review and export are still planned.
+inbox and report drafts. M2 adds interactive editing and single-image PNG export.
+Report ordering, review and Markdown export are still planned.
 See the [MVP plan](docs/mvp.md).
 
 ## Try the inbox
@@ -27,6 +28,34 @@ Saved screenshots and notes stay in the app's sandbox under Application
 Support/BetterMacScreenshot. Reports reference the same captures. Edits apply
 to every linked draft. Deleting a capture removes it from all drafts.
 **Annotations do not redact pixels.** The saved PNG retains the original image.
+
+## Edit and export
+
+Click to place a pin and type a note. Open the comments sidebar to review notes
+together. Click a pin or its number in the sidebar to focus that comment.
+
+| Control | Action |
+| --- | --- |
+| V / P / A / D / R | Select, pin, arrow, draw or rectangle while the canvas has focus |
+| Drag a selected mark or handle | Move or resize it |
+| Delete | Remove the selection |
+| ⌘Z / ⇧⌘Z | Undo or redo |
+| Pinch, scroll or hold Space and drag | Zoom or pan |
+| ⌘0 / ⌘1 | Fit or show one image pixel per display pixel |
+| ⌘E | Preview the annotated PNG |
+| ⌘S | Save editable changes in the inbox |
+
+Choose **Export PNG…** to copy or save a flattened image. The preview uses
+the full source resolution regardless of editor zoom. **Include comments**
+adds a numbered legend below the image and pads very narrow images to fit.
+Export does not save changes to the inbox.
+
+For isolated local QA use a Debug build with `--fixture-inbox` followed by a
+fresh UUID. Check that the window reads **Test Inbox · Synthetic only**.
+This mode uses a temporary inbox, a private pasteboard and a temporary PNG
+destination. Append `--sample-editor` to open a synthetic checkout without
+recording the screen. Relaunch with the same UUID alone to check the saved inbox.
+Use only synthetic targets.
 
 ## Run locally
 

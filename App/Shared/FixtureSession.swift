@@ -31,4 +31,10 @@ enum FixtureSession {
     static func directory(for id: UUID) -> URL {
         URL.temporaryDirectory.appending(path: "ScreenshotTests-\(id.uuidString)", directoryHint: .isDirectory)
     }
+
+    @MainActor
+    static var pasteboard: NSPasteboard {
+        if let id { return NSPasteboard(name: .init("ScreenshotTests-\(id.uuidString)")) }
+        return .general
+    }
 }
