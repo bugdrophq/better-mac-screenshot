@@ -24,6 +24,10 @@ final class LiveSession: NSObject {
         }
     }
 
+    func dismissMessage() {
+        message = nil
+    }
+
     func triggerShortcut(_ model: CaptureModel, host: NSWindow) {
         guard !busy else { return }
         let front = NSWorkspace.shared.frontmostApplication

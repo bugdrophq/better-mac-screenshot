@@ -182,15 +182,23 @@ private struct EditorWorkspace: View {
                 }
             }
         } label: {
-            Capsule()
-                .fill(editor.ink.color)
-                .frame(width: 22, height: editor.thickness)
-                .frame(height: 24)
+            HStack(spacing: 5) {
+                Capsule()
+                    .fill(editor.ink.color)
+                    .overlay { Capsule().strokeBorder(palette.ink.opacity(0.25), lineWidth: 0.5) }
+                    .frame(width: 20, height: editor.thickness)
+                Text("\(Int(editor.thickness))").monospacedDigit()
+                Image(systemName: "chevron.down").font(.caption).accessibilityHidden(true)
+            }
+            .frame(height: 30)
+            .contentShape(.rect)
         }
         .accessibilityLabel("Stroke color and width")
         .accessibilityValue("\(String(describing: editor.ink)), \(Int(editor.thickness)) pixels")
         .help("Stroke color and width")
-        .menuStyle(.borderlessButton)
-        .frame(width: 40)
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .fixedSize()
     }
 }
