@@ -5,7 +5,9 @@ that matter, and assembling a QA report with annotated images.
 
 **Status** — M1 has window and region capture, editable annotations, a local
 inbox and report drafts. M2 adds interactive editing and single-image PNG export.
-M3 adds ordered assembly, review and offline Markdown export.
+M3 adds ordered assembly, review and offline Markdown export. M4 adds
+display-aware editor placement, freehand improvements, cancellable review and
+draft deletion.
 See the [MVP plan](docs/mvp.md).
 
 ## Try the inbox
@@ -60,7 +62,13 @@ number if the name is taken. Move or send the entire folder together.
 ## Edit and export
 
 Click to place a pin and type a note. Open the comments sidebar to review notes
-together. Click a pin or its number in the sidebar to focus that comment.
+together. In Pin or Select mode, click a pin to focus its comment. The sidebar
+also lets you jump to a pin.
+
+Choose **Draw** (D) to draw over existing annotations. Click for a dot, or
+drag for a stroke. Each stroke has its own undo step. The sample and number
+beside the rectangle show the current color and width in image pixels.
+Switch to **Select** (V) to move a stroke or change its style.
 
 | Control | Action |
 | --- | --- |

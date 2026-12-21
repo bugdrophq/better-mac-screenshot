@@ -7,6 +7,7 @@ struct CommentBubble: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "bubble.left").foregroundStyle(editor.model.palette.accent)
+                .accessibilityHidden(true)
             CommentField(
                 editor: editor, pinID: pinID,
                 number: editor.model.draft.pins.firstIndex {

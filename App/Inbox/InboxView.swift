@@ -73,7 +73,13 @@ struct InboxView: View {
             if model.showAccess && !model.live.access.granted {
                 AccessBanner(access: model.live.access)
             } else if let message = model.live.message {
-                Label(message, systemImage: "exclamationmark.triangle").padding(12)
+                HStack {
+                    Label(message, systemImage: "exclamationmark.triangle")
+                    Button("Dismiss", systemImage: "xmark", action: model.live.dismissMessage)
+                        .labelStyle(.iconOnly)
+                        .help("Dismiss capture error")
+                }
+                .padding(12)
             }
             if let report = model.filter {
                 ReportOrderView(model: model, report: report)

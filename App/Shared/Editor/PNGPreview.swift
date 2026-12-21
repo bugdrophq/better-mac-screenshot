@@ -23,10 +23,9 @@ struct PNGPreview: View {
             }
             ZStack {
                 if let result {
-                    Image(decorative: result.image, scale: 1)
+                    Image(result.image, scale: 1, label: Text("Annotated screenshot"))
                         .resizable()
                         .scaledToFit()
-                        .accessibilityLabel("Annotated screenshot")
                 } else if let problem {
                     Text(problem)
                 } else {

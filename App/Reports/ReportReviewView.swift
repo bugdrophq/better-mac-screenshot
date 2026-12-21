@@ -79,9 +79,8 @@ private struct ReviewPageView: View {
                 .aspectRatio(CGFloat(page.width) / CGFloat(page.height), contentMode: .fit)
                 .overlay {
                     if let image {
-                        Image(decorative: image, scale: 1)
+                        Image(image, scale: 1, label: Text("Annotated screenshot \(page.number)"))
                             .resizable().scaledToFit()
-                            .accessibilityLabel("Annotated screenshot \(page.number)")
                     } else if failed {
                         Label("Preview unavailable", systemImage: "photo.badge.exclamationmark")
                     } else {

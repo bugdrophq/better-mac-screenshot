@@ -72,7 +72,9 @@ struct InboxCard: View {
                     Label("Preview unavailable", systemImage: "photo.badge.exclamationmark")
                 } else if let thumbnail {
                     let scale = min(proxy.size.width / thumbnail.crop.width, proxy.size.height / thumbnail.crop.height)
-                    ShotArtwork(shot: thumbnail, scale: scale).allowsHitTesting(false)
+                    ShotArtwork(shot: thumbnail, scale: scale)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 } else {
                     ProgressView().controlSize(.small)
                 }

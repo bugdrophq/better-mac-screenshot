@@ -41,6 +41,10 @@ struct CanvasInput: NSViewRepresentable {
         init(editor: EditorSession) {
             self.editor = editor
             super.init(frame: .zero)
+            setAccessibilityElement(true)
+            setAccessibilityRole(.group)
+            setAccessibilityLabel("Annotation canvas")
+            setAccessibilityHelp("Return edits the selected pin or adds a pin at the center.")
         }
 
         required init?(coder: NSCoder) { nil }
