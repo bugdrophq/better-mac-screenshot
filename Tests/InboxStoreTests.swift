@@ -198,3 +198,38 @@ struct InboxStoreTests {
         #expect(other.title == "Checkout")
     }
 }
+
+extension InboxStoreTests {
+    @Test("Only successfully saved new captures trigger after-save feedback")
+    @MainActor
+    func notifyAfterSave() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = InboxModel(store: InboxStore(directory: directory))
+        var saved: [UUID] = []
+        model.didSaveCapture = { item in
+            #expect(!model.working && !model.editing)
+            #expect(model.snapshot.captures.contains { $0.revision == item.revision })
+            saved.append(item.id)
+        }
+        defer { model.didSaveCapture = nil }
+        let first = try shot()
+        model.edit(first)
+        model.discard()
+        #expect(saved.isEmpty)
+        model.edit(Shot())
+        await model.save()
+        #expect(model.problem != nil && saved.isEmpty)
+        model.problem = nil
+        model.draft = first
+        await model.save()
+        #expect(saved == [first.id])
+        await model.open(first.id)
+        model.draft.pins[0].note = "Updated"
+        await model.save()
+        #expect(saved == [first.id])
+        let second = try shot(region: true)
+        model.edit(second)
+        await model.save()
+        #expect(saved == [first.id, second.id])
+    }
+}

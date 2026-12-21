@@ -7,7 +7,7 @@ that matter, and assembling a QA report with annotated images.
 inbox and report drafts. M2 adds interactive editing and single-image PNG export.
 M3 adds ordered assembly, review and offline Markdown export. M4 adds
 display-aware editor placement, freehand improvements, cancellable review and
-draft deletion.
+draft deletion. M5 adds the shelf, drag-out PNGs, PDF preview and optional save thumbnails.
 See the [MVP plan](docs/mvp.md).
 
 ## Try the inbox
@@ -30,6 +30,34 @@ Saved screenshots and notes stay in the app's sandbox under Application
 Support/BetterMacScreenshot. Reports reference the same captures. Edits apply
 to every linked draft. Deleting a capture removes it from all drafts.
 **Annotations do not redact pixels.** The saved PNG retains the original image.
+
+## Share from the shelf
+
+Press **Control–Shift–5 (⌃⇧5)** or choose **Show Shelf** from the menu bar. Move the
+shelf by its grip. Pin it for repeated drops. Click a screenshot to select it in
+the inbox or drag it into an app that accepts PNG files. An accepted drop closes
+the unpinned shelf. The inbox also offers **Drag PNG** for a single selection.
+These PNGs contain visible marks and numbered pins. For the comment text, use
+the editor’s **Include comments** option or share a report.
+
+By default, a new save shows a thumbnail for six seconds. Drag the image, click
+to open the shelf, or dismiss it with ×. Hovering or dragging pauses dismissal.
+If the shelf was pinned open when capture began, the full shelf returns after
+saving, even with thumbnails off. Re-editing an existing screenshot stays quiet.
+In Settings or the inbox keyboard popover, switch off **Show thumbnail after
+saving** to keep the shelf available on demand. Set, disable or restore each
+shortcut independently. If a combination is taken, use another one.
+
+To share a report, choose **Review → Preview PDF**. Inspect the pages, then use the
+**Drag PDF** handle to attach the file. You can also choose **Done**, leave Review
+and open the shelf. The latest previewed PDF stays available for this session.
+Changing the title, order, membership or a linked screenshot requires a fresh
+preview. The existing **Export Report…** action still creates the Markdown folder.
+
+File drags offer a temporary, flattened copy. The app schedules accepted copies for
+cleanup after ten minutes and checks for leftovers on launch. Keep a permanent
+copy via export or a drop into a folder. Dropping into another app hands control
+of the file to that app. Check your destination before releasing the mouse.
 
 ## Assemble a report
 

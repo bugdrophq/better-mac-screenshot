@@ -51,3 +51,26 @@ extension ReportReviewTests {
         #expect(renderer.cgImage?.width == 108)
     }
 }
+
+extension ShelfTests {
+    @Test("After-save visibility defaults on and persists independently of the shelf shortcut")
+    func preference() throws {
+        let name = "ShelfTest-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = ShelfSettings(defaults: defaults)
+        #expect(settings.enabled)
+        settings.enabled = false
+        #expect(!ShelfSettings(defaults: defaults).enabled)
+        #expect(!ShortcutPreferences(action: .shelf, defaults: defaults).disabled)
+    }
+
+    @Test("The thumbnail anchors inside the lower right corner of the target display")
+    func corner() {
+        let display = CGRect(x: -1720, y: -140, width: 1720, height: 1024)
+        let frame = ShelfController.frame(in: display, origin: .zero, thumbnail: true)
+        #expect(display.contains(frame))
+        #expect(display.maxX - frame.maxX == 12)
+        #expect(frame.minY - display.minY == 12)
+    }
+}

@@ -39,6 +39,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         if FixtureSession.id == nil { window.setFrameAutosaveName("Screenshot Inbox") }
         self.window = window
         model.shelf.host = window
+        model.didSaveCapture = { [weak self] in self?.model.shelf.saved($0) }
         model.shelf.reveal = { [weak self] in self?.show() }
         let shortcut = GlobalShortcut.shared
         shortcut.host = window
@@ -57,7 +58,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
                 !GlobalShortcut.shared.recording, !GlobalShortcut.shelf.recording,
                 !model.sharing, !model.preventsCapture, !model.live.busy
             else { return event }
-            if model.shelf.visible && event.keyCode == 53 {
+            if model.shelf.showing && event.keyCode == 53 {
                 model.shelf.hide()
                 return nil
             }

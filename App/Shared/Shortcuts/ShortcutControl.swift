@@ -7,6 +7,8 @@ struct ShortcutControl: View {
             #if !PLAYGROUND
                 Divider()
                 ShortcutRow(shortcut: .shelf)
+                Divider()
+                ThumbnailSetting()
             #endif
         }
         .frame(minWidth: 280)
