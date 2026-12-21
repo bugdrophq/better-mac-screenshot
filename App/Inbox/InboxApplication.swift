@@ -19,6 +19,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
             ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == nil
         else { return }
+        Task { await TransferFiles.shared.resumeCleanup() }
         NSApp.setActivationPolicy(.regular)
         let host = NSHostingView(rootView: InboxView(model: model))
         host.sizingOptions = []
