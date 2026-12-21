@@ -83,6 +83,22 @@ struct InboxGrid: View {
                 Button("Delete", systemImage: "trash") { model.confirmDelete = true }
                     .keyboardShortcut(.delete, modifiers: .command)
                 if model.selection.count == 1, let id = model.selection.first {
+                    if let item = model.visible.first(where: { $0.id == id }) {
+                        Label("Drag PNG", systemImage: "arrow.up.forward.square")
+                            .foregroundStyle(model.palette.accent)
+                            .padding(5)
+                            .overlay {
+                                FileDrag(
+                                    label: "Drag annotated PNG",
+                                    prepare: { try await model.store.dragPNG(item) },
+                                    valid: {
+                                        !model.preventsCapture && !model.live.busy
+                                            && model.snapshot.captures.contains { $0.revision == item.revision }
+                                    }
+                                )
+                                .id(item.revision)
+                            }
+                    }
                     Button("Edit") { Task { await model.open(id) } }
                         .keyboardShortcut(.return, modifiers: [])
                 }
