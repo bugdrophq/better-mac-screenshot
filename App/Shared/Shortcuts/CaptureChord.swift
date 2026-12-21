@@ -8,6 +8,10 @@ struct CaptureChord: Codable, Equatable {
 
     static let standard = CaptureChord(key: UInt32(kVK_ANSI_4), flags: UInt32(controlKey | shiftKey), label: "4")
 
+    static let shelf = CaptureChord(key: UInt32(kVK_ANSI_5), flags: UInt32(controlKey | shiftKey), label: "5")
+
+    func matches(_ other: CaptureChord) -> Bool { key == other.key && flags == other.flags }
+
     static func preferred(current: Data?, legacy: Data?, isCustom: Bool?) -> Self {
         guard isCustom != false, let data = current ?? legacy,
             let chord = try? JSONDecoder().decode(Self.self, from: data)

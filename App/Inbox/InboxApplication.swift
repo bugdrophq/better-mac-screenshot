@@ -14,6 +14,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         return InboxModel()
     }()
     private var window: NSWindow?
+    private var localKeys: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
@@ -43,7 +44,37 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         shortcut.host = window
         shortcut.studio = model
         shortcut.start()
+        GlobalShortcut.shelf.toggleShelf = { [weak self] in self?.model.shelf.toggle() }
+        GlobalShortcut.shelf.start()
+        installShelfKeys()
         show()
+    }
+
+    // Carbon normally consumes the shortcut. Handle direct key events delivered to the inbox too.
+    private func installShelfKeys() {
+        localKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, event.window === window, window?.attachedSheet == nil,
+                !GlobalShortcut.shared.recording, !GlobalShortcut.shelf.recording,
+                !model.sharing, !model.preventsCapture, !model.live.busy
+            else { return event }
+            if model.shelf.visible && event.keyCode == 53 {
+                model.shelf.hide()
+                return nil
+            }
+            let shortcut = GlobalShortcut.shelf
+            guard shortcut.active,
+                let chord = CaptureChord.recorded(
+                    key: event.keyCode, modifiers: event.modifierFlags,
+                    characters: event.characters(byApplyingModifiers: [])),
+                chord.matches(shortcut.chord)
+            else { return event }
+            if !event.isARepeat { model.shelf.toggle() }
+            return nil
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if let localKeys { NSEvent.removeMonitor(localKeys) }
     }
 
     func show() {

@@ -32,6 +32,15 @@ enum FixtureSession {
         #endif
     }()
 
+    @MainActor
+    static var preferences: UserDefaults? {
+        #if DEBUG && FIXTURE_ONLY
+            // This configuration runs in the dedicated synthetic app sandbox.
+            if Bundle.main.bundleIdentifier == "dev.bugdrop.M5Synthetic" { return .standard }
+        #endif
+        return id == nil ? .standard : nil
+    }
+
     static func directory(for id: UUID) -> URL {
         URL.temporaryDirectory.appending(path: "ScreenshotTests-\(id.uuidString)", directoryHint: .isDirectory)
     }

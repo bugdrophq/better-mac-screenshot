@@ -1,40 +1,59 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Owns the single application-level hot key for the lifetime of this process.
+/// A single process handler dispatches distinct, independently replaceable Carbon registrations.
 @MainActor
 @Observable
 final class GlobalShortcut {
-    static let shared = GlobalShortcut()
-    private static let preference = "captureShortcut"
-    private static let customPreference = "captureShortcutIsCustom"
-    private static let disabled = "playground.shortcutDisabled"
+    static let shared = GlobalShortcut(.capture)
+    static let shelf = GlobalShortcut(.shelf)
+    private static var handler: EventHandlerRef?
+    private static var sequence: UInt32 = 0
     private static let signature: OSType = 0x4244_4350
-
-    private var handler: EventHandlerRef?
     private var registration: EventHotKeyRef?
     private var identifier: UInt32 = 0
+    private let preferences: ShortcutPreferences
     private(set) var chord: CaptureChord
-    private(set) var problem: String?
+    private var failure: String?
+    private var conflict: CaptureChord?
+    private var other: GlobalShortcut { action == .capture ? Self.shelf : Self.shared }
+    private var started = false
+    private(set) var enabled: Bool
+    var problem: String? {
+        if let conflict, other.reserves(conflict) {
+            return "\(conflict.display) is assigned to \(other.action.name)."
+        }
+        return failure
+    }
+
+    private func reserves(_ candidate: CaptureChord) -> Bool {
+        started && enabled && chord.matches(candidate)
+    }
     var recording = false
     var active: Bool { registration != nil }
+    var action: ShortcutPreferences.Action { preferences.action }
     weak var studio: CaptureModel?
     weak var host: NSWindow?
+    var toggleShelf: (() -> Void)?
 
-    private init() {
-        if FixtureSession.id != nil {
-            chord = .standard
-            return
-        }
-        chord = CaptureChord.preferred(
-            current: UserDefaults.standard.data(forKey: Self.preference),
-            legacy: UserDefaults.standard.data(forKey: "playground.captureShortcut"),
-            isCustom: UserDefaults.standard.object(forKey: Self.customPreference) as? Bool
-        )
+    private init(_ action: ShortcutPreferences.Action) {
+        preferences = ShortcutPreferences(action: action, defaults: FixtureSession.preferences)
+        chord = preferences.chord
+        enabled = !preferences.disabled
     }
 
     func start() {
-        guard handler == nil else { return }
+        started = true
+        guard !active else { return }
+        guard Self.install() else {
+            failure = "Couldn’t start the shortcut. Relaunch the app."
+            return
+        }
+        if !preferences.disabled { apply(chord) }
+    }
+
+    private static func install() -> Bool {
+        if handler != nil { return true }
         var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let status = InstallEventHandler(
             GetApplicationEventTarget(),
@@ -48,57 +67,65 @@ final class GlobalShortcut {
                 let signature = key.signature
                 let identifier = key.id
                 return MainActor.assumeIsolated {
-                    GlobalShortcut.shared.receive(signature: signature, identifier: identifier)
+                    GlobalShortcut.receive(signature: signature, identifier: identifier)
                 }
             }, 1, &type, nil, &handler)
-        guard status == noErr else {
-            problem = "Couldn’t start the shortcut. Relaunch the app."
-            return
-        }
-        if FixtureSession.id != nil || !UserDefaults.standard.bool(forKey: Self.disabled) { apply(chord) }
+        return status == noErr
     }
 
     func apply(_ candidate: CaptureChord) {
-        guard handler != nil else { return }
         recording = false
+        conflict = nil
+        guard Self.install() else {
+            failure = "Couldn’t start the shortcut. Relaunch the app."
+            return
+        }
         if active && candidate == chord {
-            problem = nil
+            failure = nil
+            return
+        }
+        guard !other.reserves(candidate) else {
+            conflict = candidate
             return
         }
         var next: EventHotKeyRef?
-        let hotKey = EventHotKeyID(signature: Self.signature, id: identifier &+ 1)
+        Self.sequence &+= 1
+        let hotKey = EventHotKeyID(signature: Self.signature, id: Self.sequence)
         let result = RegisterEventHotKey(
             candidate.key, candidate.flags, hotKey, GetApplicationEventTarget(), UInt32(kEventHotKeyExclusive), &next)
         guard result == noErr, let next else {
-            problem = "\(candidate.display) is unavailable. Try another shortcut."
+            failure = "\(candidate.display) is unavailable. Try another shortcut."
             return
         }
         if let registration { UnregisterEventHotKey(registration) }
         registration = next
         identifier = hotKey.id
+        enabled = true
         chord = candidate
-        problem = nil
-        guard FixtureSession.id == nil else { return }
-        UserDefaults.standard.set(try? JSONEncoder().encode(candidate), forKey: Self.preference)
-        UserDefaults.standard.set(candidate != .standard, forKey: Self.customPreference)
-        UserDefaults.standard.set(false, forKey: Self.disabled)
+        failure = nil
+        preferences.save(candidate)
     }
 
     func disable() {
         if let registration { UnregisterEventHotKey(registration) }
         registration = nil
+        enabled = false
+        conflict = nil
         recording = false
-        problem = nil
-        if FixtureSession.id == nil { UserDefaults.standard.set(true, forKey: Self.disabled) }
+        failure = nil
+        preferences.disable()
     }
 
-    private func receive(signature: OSType, identifier: UInt32) -> OSStatus {
-        guard signature == Self.signature, identifier == self.identifier, active else {
-            return OSStatus(eventNotHandledErr)
-        }
-        if recording {
-            recording = false
-        } else if let studio, let host, host.attachedSheet == nil {
+    private static func receive(signature: OSType, identifier: UInt32) -> OSStatus {
+        let shortcuts = [shared, shelf]
+        guard signature == Self.signature,
+            let target = shortcuts.first(where: { $0.active && $0.identifier == identifier })
+        else { return OSStatus(eventNotHandledErr) }
+        if let recorder = shortcuts.first(where: \.recording) {
+            recorder.apply(target.chord)
+        } else if target.action == .shelf {
+            target.toggleShelf?()
+        } else if let studio = target.studio, let host = target.host, host.attachedSheet == nil {
             studio.live.triggerShortcut(studio, host: host)
         }
         return noErr
