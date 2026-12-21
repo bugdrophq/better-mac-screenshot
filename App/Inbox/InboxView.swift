@@ -42,6 +42,11 @@ struct InboxView: View {
         .task { await model.load() }
         .onChange(of: model.preventsCapture) {
             if model.preventsCapture && !model.sharing { model.shelf.hide() }
+            if !model.preventsCapture { model.shelf.resume() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEndSheetNotification)) { note in
+            guard let window = note.object as? NSWindow, window === model.shelf.host else { return }
+            model.shelf.resume()
         }
         .sheet(isPresented: $model.showReport) { StartReportView(model: model) }
         .alert("Inbox", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {

@@ -8,7 +8,8 @@ final class LiveSession: NSObject {
     private(set) var target: LiveTarget?
     private(set) var message: String?
     #if FIXTURE_ONLY
-        let access = ScreenAccess(preflight: { false }, request: { false })
+        let access = ScreenAccess(
+            preflight: { CommandLine.arguments.contains("--sample-capture") }, request: { false })
     #else
         let access = ScreenAccess()
     #endif
@@ -49,6 +50,8 @@ final class LiveSession: NSObject {
             show(host)
             return
         }
+        model.selectionWillBegin()
+        studio = model
         reviewer = previous
         reviewerHost = host
         busy = true
@@ -101,6 +104,8 @@ final class LiveSession: NSObject {
             return
         }
         reviewer = nil
+        model.selectionWillBegin()
+        studio = model
         present(model, host: host)
     }
 
@@ -115,7 +120,6 @@ final class LiveSession: NSObject {
             return
         }
         busy = true
-        studio = model
         inboxWindow = host
         host.orderOut(nil)
         windows = LiveCapture.windows()
@@ -219,6 +223,7 @@ final class LiveSession: NSObject {
         if message != nil || !access.granted { reviewer = nil }
         defer {
             inboxWindow = nil
+            if let studio, !studio.editing { studio.selectionDidStop() }
             studio = nil
         }
         if cancelled, reviewer != nil {

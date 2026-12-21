@@ -50,9 +50,11 @@ final class InboxModel: CaptureModel {
     }
 
     override func prepareForCapture() {
-        shelf.suspend()
         showAccess = true
     }
+
+    override func selectionWillBegin() { shelf.suspend() }
+    override func selectionDidStop() { shelf.resume() }
 
     var active: ReportSummary? { snapshot.reports.first { $0.id == activeID } }
     var filter: ReportSummary? { snapshot.reports.first { $0.id == filterID } }
@@ -124,13 +126,18 @@ final class InboxModel: CaptureModel {
             if !reopening && filterID != nil { browse(activeID) }
             if !reopening { saved = snapshot.captures.first { $0.id == draft.id } }
             selection = [draft.id]
-            discard()
+            closeEditor()
         } catch {
             problem = "Couldn’t save. Your edits are still open. \(error.localizedDescription)"
         }
     }
 
     func discard() {
+        closeEditor()
+        shelf.resume()
+    }
+
+    private func closeEditor() {
         editing = false
         reopening = false
         draft = Shot()

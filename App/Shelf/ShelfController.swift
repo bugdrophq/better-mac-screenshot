@@ -8,7 +8,7 @@ final class ShelfController: NSObject {
     private var panel: NSPanel?
     private var lastOrigin: CGPoint?
     private var latest: CaptureSummary?
-    private var restorePinned = false
+    private var restore = ShelfReturn()
     var visible: Bool { panel != nil && latest == nil }
     var showing: Bool { panel != nil }
 
@@ -17,17 +17,23 @@ final class ShelfController: NSObject {
     }
 
     func suspend() {
-        restorePinned = pinned && visible
+        restore.suspend(pinned: pinned, visible: visible)
         hide()
     }
 
     func saved(_ item: CaptureSummary) {
-        defer { restorePinned = false }
-        guard host != nil, !visible, !NSApp.isHidden else { return }
-        if restorePinned && pinned {
-            present()
-        } else if ShelfSettings.shared.enabled {
+        if restore.pending {
+            resume()
+        } else if host != nil, !visible, !NSApp.isHidden, ShelfSettings.shared.enabled {
             present(item)
+        }
+    }
+
+    func resume() {
+        guard restore.pending, let model else { return }
+        let blocked = model.preventsCapture || model.live.busy || host?.attachedSheet != nil || NSApp.modalWindow != nil
+        if restore.consume(pinned: pinned, hidden: NSApp.isHidden, blocked: blocked) {
+            present()
         }
     }
 
@@ -148,4 +154,21 @@ final class ShelfController: NSObject {
 private final class ShelfPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+}
+
+/// Only restore a shelf that was actually visible at capture start. Sheet dismissal
+/// and editor teardown can arrive in either order.
+struct ShelfReturn {
+    private(set) var pending = false
+
+    mutating func suspend(pinned: Bool, visible: Bool) {
+        pending = pinned && visible
+    }
+
+    mutating func consume(pinned: Bool, hidden: Bool, blocked: Bool) -> Bool {
+        if !pinned || hidden { pending = false }
+        guard pending, !blocked else { return false }
+        pending = false
+        return true
+    }
 }

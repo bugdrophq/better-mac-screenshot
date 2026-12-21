@@ -8,7 +8,8 @@ enum FixtureSession {
         static func identifier(in arguments: [String], required: Bool = false) throws -> UUID? {
             let options = arguments.indices.filter { arguments[$0].hasPrefix(option) }
             guard let index = options.first else {
-                if required || arguments.contains("--clear-fixture") || arguments.contains("--sample-editor") {
+                let sessionFlags = ["--clear-fixture", "--sample-editor", "--sample-capture"]
+                if required || arguments.contains(where: sessionFlags.contains) {
                     throw CocoaError(.fileReadInvalidFileName)
                 }
                 return nil

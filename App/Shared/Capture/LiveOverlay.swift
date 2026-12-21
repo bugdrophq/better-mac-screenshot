@@ -13,6 +13,9 @@ struct LiveOverlay: View {
         let region = session.target?.isRegion == true
         let radius: CGFloat = region ? 0 : 10
         ZStack {
+            #if FIXTURE_ONLY
+                SyntheticCapture.desktop(size: frame.size)
+            #endif
             Path { path in
                 path.addRect(CGRect(origin: .zero, size: frame.size))
                 if let selection {
