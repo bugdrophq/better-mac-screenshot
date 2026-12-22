@@ -37,7 +37,21 @@ final class Receiver: NSView {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let accepted = attachment(sender) != nil
+        if !pending { result.stringValue = accepted ? "Ready to copy" : "Drop refused" }
+        return accepted ? .copy : []
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
         attachment(sender) == nil ? [] : .copy
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        if !pending && !reject { result.stringValue = "Drag exited" }
+    }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        attachment(sender) != nil
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {

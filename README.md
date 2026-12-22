@@ -54,7 +54,7 @@ and open the shelf. The latest previewed PDF stays available for this session.
 Changing the title, order, membership or a linked screenshot requires a fresh
 preview. The existing **Export Report…** action still creates the Markdown folder.
 
-File drags offer a temporary, flattened copy. The app schedules accepted copies for
+Each drag offers a separate, flattened copy. PNG filenames use a fresh identifier for each transfer. The app schedules accepted copies for
 cleanup after ten minutes and checks for leftovers on launch. Keep a permanent
 copy via export or a drop into a folder. Dropping into another app hands control
 of the file to that app. Check your destination before releasing the mouse.

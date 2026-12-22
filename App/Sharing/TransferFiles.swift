@@ -18,9 +18,11 @@ actor TransferFiles {
         guard url.deletingLastPathComponent().standardizedFileURL.path == directory.path,
             !filename.contains("/"), !filename.contains("\0"), filename != ".", filename != "..", !filename.isEmpty
         else { throw CocoaError(.fileWriteInvalidFileName) }
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         do {
             try data.write(to: url, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
             try Task.checkCancellation()
             return url
         } catch {
@@ -78,7 +80,8 @@ extension InboxStore {
     func dragPNG(_ item: CaptureSummary, files: TransferFiles = .shared) async throws -> URL {
         let shot = try open(item.id)
         let rendered = try await PNGRenderer().render(shot, comments: false)
-        let url = try await files.stage(rendered.data, filename: "Screenshot-\(item.id.uuidString.prefix(8)).png")
+        // Keep the persistent library identifier out of recipient-facing filenames.
+        let url = try await files.stage(rendered.data, filename: "Screenshot-\(UUID().uuidString.prefix(8)).png")
         do {
             try Task.checkCancellation()
             guard try load().captures.contains(where: { $0.id == item.id && $0.revision == item.revision })

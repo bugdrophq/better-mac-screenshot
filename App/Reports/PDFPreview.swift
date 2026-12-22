@@ -8,7 +8,6 @@ struct PDFPreview: View {
     @State private var document: PDFDocument?
     @State private var result: ReportPDF?
     @State private var failure: String?
-    @State private var dragging = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,13 +22,13 @@ struct PDFPreview: View {
                             FileDrag(
                                 label: "Drag reviewed PDF",
                                 prepare: { try await result.stage(in: model.store) },
-                                valid: { result.matches(model.snapshot) },
-                                started: { dragging = true }, ended: { _ in dragging = false })
+                                valid: { !model.sharing && result.matches(model.snapshot) },
+                                started: { model.sharing = true }, ended: { _ in model.sharing = false })
                         }
                 }
                 Button(document == nil ? "Cancel" : "Done") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                    .disabled(dragging)
+                    .disabled(model.sharing)
             }
             .padding(16)
             Divider()
@@ -42,7 +41,7 @@ struct PDFPreview: View {
             }
         }
         .frame(minWidth: 520, idealWidth: 680, minHeight: 380, idealHeight: 590)
-        .interactiveDismissDisabled(dragging)
+        .interactiveDismissDisabled(model.sharing)
         .task { await prepare() }
     }
 
