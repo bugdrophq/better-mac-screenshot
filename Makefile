@@ -40,3 +40,7 @@ check: distribution-tests lint test dead-code
 .PHONY: distribution-tests
 distribution-tests:
 	python3 -B -m unittest discover -s scripts/distribution
+
+.PHONY: prepare-release cut-release
+prepare-release cut-release:
+	python3 -B scripts/distribution/cut.py $(@:-release=)

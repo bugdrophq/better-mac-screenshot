@@ -88,3 +88,85 @@ For an authorized notarized QA run select **Run workflow** on main. Supply a ver
 such as `v0.1.0-beta.1`. Manual dispatch does not create a tag or GitHub release. Download
 the candidate artifact, extract it and decrypt with `gpg --output BugDrop.dmg --decrypt BugDrop.dmg.gpg`
 using the handoff secret in the secure prompt. Verify the installed app on a disposable machine.
+
+## Release checklist
+
+This project borrows the separation of notarized QA, a release preparation PR and
+installed-app acceptance from [Foil](https://github.com/usefoil/foil/blob/main/docs/release-process.md).
+BugDrop generates its own Xcode project, keeps one short summary per tag and stops at a draft.
+There is no Homebrew or automatic update step.
+
+### Before the first tag
+
+- [ ] The account owner confirms current Apple membership, a working Developer ID certificate
+  and access to notarization. Check the 60-day renewal warning. Ensure a second operator
+  can recover the signing setup without storing private keys in Git.
+- [ ] Verify the GitHub rules and environment approvals above. Confirm the eligible release
+  SHA is current main, reviewed, merged, and green on both Quality and CodeQL.
+- [ ] Run the offline rehearsal. On a protected main dispatch, inspect the approved notarized
+  QA candidate. Compare `shasum -a 256 BugDrop.dmg` with the signing job summary.
+- [ ] Record the app version and build, SHA, tested machine, Apple submission ID, checksums,
+  results and any limitations privately. Use synthetic captures and comments only.
+
+### Prepare and cut
+
+1. From a new branch on current main, run `make prepare-release VERSION=0.1.0-beta.1`.
+   Edit the generated Markdown in `docs/releases`. Describe what changed and how it helps.
+   Review it in a PR and merge it through the queue. Run this step once per new version.
+   A summary is required for tag runs. Manual QA may run before preparing notes.
+2. In a clean checkout at the exact merged commit, run
+   `make cut-release VERSION=0.1.0-beta.1` **only with tag approval**.
+   Review the destination and commit, then type the full tag to confirm. The helper
+   rechecks the candidate and pushes just the lightweight tag. No local tag is needed.
+   Use the helper for increasing versions across the beta and stable channels.
+3. Check that validation is green, inspect the exact workflow and candidate, and approve
+   signing. The draft job combines the reviewed summary and GitHub’s generated changes.
+   Check the draft contains only `BugDrop.dmg` and `BugDrop.dmg.sha256`. The job compares
+   the uploaded asset sizes and GitHub digests with the signed handoff and checksum.
+4. Download the draft assets as a release operator. Run the installation checks below.
+   Publish only after explicit approval. Keep beta releases marked **Pre-release** and
+   verify the latest stable download is unchanged. For stable use a separate release
+   preparation PR and a new version such as `0.1.0`, then repeat acceptance on that exact DMG.
+   After publication verify the downloaded checksum at the
+   [stable URL](https://github.com/bugdrophq/better-mac-screenshot/releases/latest/download/BugDrop.dmg).
+   This URL is unavailable before the first stable publication.
+
+### Installation acceptance
+
+Use a disposable macOS account, VM or spare Mac. Keep the personal inbox and its
+Screen Recording grant untouched. Test a browser download with quarantine intact.
+Test a real Intel Mac before making claims about Intel execution.
+
+- [ ] In the download directory run `shasum -a 256 -c BugDrop.dmg.sha256`,
+  `hdiutil verify BugDrop.dmg`, `xcrun stapler validate BugDrop.dmg` and
+  `spctl -a -vv -t open --context context:primary-signature BugDrop.dmg`.
+- [ ] Mount in Finder. Check the BugDrop artwork, app on the left and Applications on the
+  right. Drag the app into Applications. Eject the image. Check the installed app with
+  `codesign --verify --deep --strict --all-architectures /Applications/BugDrop.app`
+  and `spctl -a -vv -t execute /Applications/BugDrop.app`. Expect a notarized Developer ID.
+  Test offline first launch separately on a fresh machine before any online ticket check.
+- [ ] Verify the exact installed app, bundle ID, team, version, build, default and dark icon
+  treatments. Check the first launch, offline practice, Skip, denial, recheck and approval.
+  Try window and region capture on a synthetic target, Save, relaunch, shelf and export.
+- [ ] Upgrade a previous signed build in place after saving synthetic screenshots, a report
+  and custom shortcuts. Confirm the inbox, annotations, order and shortcuts survive.
+  Check actual screen capture after upgrade. Record any reauthorization. A development
+  grant is not proof of distribution access. Never reset the daily account's permissions.
+- [ ] Check rollback with a disposable copy of the previous library and last good signed DMG.
+  If an older build cannot read newer data, stop and prepare a forward fix.
+
+### Stop and recover
+
+- If the preflight fails, leave the existing stable download alone. Inspect branch rules,
+  CI, version, certificate and team. A push with an uncertain result must be reconciled
+  against remote refs and Actions before retrying. Never delete or move the tag to retry.
+- On a notarization timeout, check the recorded ID and status first. If no ID was returned,
+  check Apple submission history. Never assume a timeout means rejection.
+- If only draft creation failed, inspect GitHub for partial drafts. If none exists and the
+  encrypted artifact remains, retry just the failed job. Verify its digest. If the draft
+  already exists, keep it unpublished and reconcile it manually. Never overwrite assets.
+- If an installed build fails acceptance, withhold publication and cut a corrected higher
+  version. After a public regression, suspend new runs and obtain owner approval to restore
+  the previous known-good stable download and communicate the issue. Preserve release history.
+  Check the recovered download and issue a forward fix. For a suspected signing incident,
+  the account owner must review exposure with Apple before resuming distribution.

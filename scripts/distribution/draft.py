@@ -8,6 +8,7 @@ from pathlib import Path
 from archive import require
 from gate_release import REPO, gate
 from image import checksum
+from notes import read_notes
 
 
 def create(release, folder, sha, digest):
@@ -26,7 +27,7 @@ def create(release, folder, sha, digest):
         "gh", "api", "--method", "POST", f"repos/{REPO}/releases/generate-notes",
         "-f", "tag_name=" + release.tag, "-f", "target_commitish=" + sha, "--jq", ".body",
     ], text=True)
-    body = f"BugDrop {release.tag} • build {release.build} • macOS 15+ • Apple Silicon and Intel\n\n{notes}"
+    body = f"BugDrop {release.tag} • build {release.build} • macOS 15+ • Apple Silicon and Intel\n\n{read_notes(release)}\n\n{notes}"
     command = ["gh", "release", "create", release.tag, "--repo", REPO, "--verify-tag", "--draft",
                "--title", "BugDrop " + release.tag, "--notes-file", "-", "--target", sha]
     if release.beta:
@@ -35,8 +36,9 @@ def create(release, folder, sha, digest):
     record = json.loads(subprocess.check_output(["gh", "release", "view", release.tag, "--repo", REPO,
                                                  "--json", "isDraft,isPrerelease,assets"]))
     require(record["isDraft"] and record["isPrerelease"] == release.beta, "Check draft visibility")
-    assets = {a["name"]: a["size"] for a in record["assets"] if a["state"].lower() == "uploaded"}
-    require(assets == {p.name: p.stat().st_size for p in (image, sidecar)}, "Incomplete draft assets")
+    assets = {a["name"]: (a["size"], a["digest"]) for a in record["assets"] if a["state"].lower() == "uploaded"}
+    expected = {p.name: (p.stat().st_size, "sha256:" + checksum(p).split()[0]) for p in (image, sidecar)}
+    require(assets == expected and len(record["assets"]) == 2, "Incomplete or mismatched draft assets")
 
 
 if __name__ == "__main__":
