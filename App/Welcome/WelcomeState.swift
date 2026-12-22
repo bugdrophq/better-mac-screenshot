@@ -11,6 +11,7 @@ final class WelcomeState {
     private let preferences: UserDefaults
     private static let key = "welcome.v1.progress"
     private var progress: Progress
+    var practice: PracticeSession?
     private(set) var showing = false
     private(set) var loading = true
     var blocksCommands: Bool { loading || showing }
@@ -42,7 +43,8 @@ final class WelcomeState {
     }
 
     func finish(skipping: Bool) {
-        guard showing else { return }
+        guard showing, practice?.editor.editing != true else { return }
+        practice = nil
         if progress == .pending { record(skipping ? .skipped : .started) }
         showing = false
     }

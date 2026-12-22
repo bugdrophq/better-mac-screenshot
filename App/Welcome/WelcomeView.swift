@@ -7,6 +7,17 @@ struct WelcomeView: View {
     private var needsSettings: Bool { !access.granted && access.requested }
 
     var body: some View {
+        Group {
+            if let practice = state.practice {
+                PracticeView(session: practice, state: state)
+            } else {
+                welcome
+            }
+        }
+        .onAppear { access.refresh() }
+    }
+
+    private var welcome: some View {
         VStack(spacing: 16) {
             WelcomeArtwork()
             Text("Welcome to BugDrop").font(.largeTitle.bold())
@@ -25,6 +36,8 @@ struct WelcomeView: View {
                     }
                     .primaryAction(model.palette)
                 }
+                Button("Try a sample") { state.practice = PracticeSession() }
+                    .buttonStyle(.plain)
             }
             if !access.granted {
                 Button("Skip for now") { state.finish(skipping: true) }
@@ -32,7 +45,6 @@ struct WelcomeView: View {
             }
         }
         .padding(20)
-        .onAppear { access.refresh() }
     }
 
     private var status: Text {

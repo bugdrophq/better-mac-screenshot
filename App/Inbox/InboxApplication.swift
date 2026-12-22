@@ -132,7 +132,9 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard !model.working else { return false }
-        if model.editing {
+        if let practice = model.welcome?.practice, practice.editor.editing {
+            practice.confirmDiscard = true
+        } else if model.editing {
             model.confirmDiscard = true
         } else {
             sender.orderOut(nil)
@@ -142,7 +144,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !model.working, !model.sharing else { return .terminateCancel }
-        guard model.editing else { return .terminateNow }
+        guard model.editing || model.welcome?.practice?.editor.editing == true else { return .terminateNow }
         show()
         let alert = NSAlert()
         alert.messageText = "Discard unsaved changes and quit?"
