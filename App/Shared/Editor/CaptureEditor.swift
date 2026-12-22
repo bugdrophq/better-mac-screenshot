@@ -4,9 +4,10 @@ struct CaptureEditor: View {
     @Environment(CaptureModel.self) private var studio
     let save: () -> Void
     let discard: () -> Void
+    var practice = false
 
     var body: some View {
-        EditorWorkspace(model: studio, save: save, discard: discard)
+        EditorWorkspace(model: studio, save: save, discard: discard, practice: practice)
             .id(studio.draft.id)
     }
 }
@@ -16,10 +17,12 @@ private struct EditorWorkspace: View {
     @State private var exporting = false
     let save: () -> Void
     let discard: () -> Void
+    let practice: Bool
     private var model: CaptureModel { editor.model }
     private var palette: Palette { model.palette }
 
-    init(model: CaptureModel, save: @escaping () -> Void, discard: @escaping () -> Void) {
+    init(model: CaptureModel, save: @escaping () -> Void, discard: @escaping () -> Void, practice: Bool) {
+        self.practice = practice
         _editor = State(initialValue: EditorSession(model: model))
         self.save = save
         self.discard = discard
@@ -70,7 +73,7 @@ private struct EditorWorkspace: View {
                 .accessibilityAddTraits(editor.viewport.fitting ? .isSelected : [])
                 .help("Fit to window (⌘0)")
             Spacer()
-            if model.draft.image != nil {
+            if !practice, model.draft.image != nil {
                 Button("Export PNG…") {
                     editor.endNote()
                     exporting = true
@@ -118,7 +121,7 @@ private struct EditorWorkspace: View {
                 .help("Delete selected annotation")
             Divider().frame(height: 18)
             Button("Discard", action: discard)
-            Button("Save") {
+            Button(practice ? "Save sample" : "Save") {
                 editor.endNote()
                 save()
             }
