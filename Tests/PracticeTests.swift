@@ -33,6 +33,7 @@ extension WelcomeStateTests {
         #expect(sample.saved?.pins == saved.pins)
         state.finish(skipping: false)
         #expect(!state.showing && state.practice == nil)
+        #expect(!state.offers(.pin) && state.offers(.capture))
         #expect(!inbox.preventsCapture && inbox.snapshot.captures.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }

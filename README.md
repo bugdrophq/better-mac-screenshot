@@ -8,7 +8,25 @@ inbox and report drafts. M2 adds interactive editing and single-image PNG export
 M3 adds ordered assembly, review and offline Markdown export. M4 adds
 display-aware editor placement, freehand improvements, cancellable review and
 draft deletion. M5 adds the shelf, drag-out PNGs, PDF preview and optional save thumbnails.
+M6 improves capture recovery, sharing and keyboard access. M7 adds a skippable welcome and offline practice.
 See the [MVP plan](docs/mvp.md).
+
+## First run
+
+- **Enable capture** asks macOS for screen recording access. If needed, enable Better Mac Screenshot in System
+  Settings, return and choose **Check Again**. Reopen the same build if macOS asks. After a previous request,
+  **Request Again** is available once on a new launch if the app is missing from Settings.
+  **Continue** opens the inbox. Capture starts only when you choose it.
+- **Try a sample** works without recording permission. Select the checkout, place a pin and leave a comment.
+  Choose **Save sample** and **Try the shelf**. Drag into the practice draft or choose **Attach screenshot**.
+  The sample stays in memory until you finish practice or quit. It never joins the inbox or a collecting report.
+- **Skip for now** opens the inbox and dismisses the tour and tips. Choose **Show Welcome** in the app or
+  menu bar menu to revisit it while the inbox is idle. Installations with an existing inbox or earlier app
+  preferences go straight to their library.
+
+New users who continue see the active capture shortcut and a dismissible hint in the first editor.
+Placing a pin in a saved sample also retires that hint. The first after-save thumbnail introduces dragging
+and the active shelf shortcut. Both shortcuts and thumbnail visibility follow your settings.
 
 ## Try the inbox
 

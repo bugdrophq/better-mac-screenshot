@@ -66,7 +66,8 @@ final class ShelfController: NSObject {
         panel.hasShadow = true
         panel.isRestorable = false
         if let item {
-            panel.contentView = hosting(SavedThumbnail(model: model, item: item))
+            let hint = model.welcome?.offers(.shelf) == true
+            panel.contentView = hosting(SavedThumbnail(model: model, item: item, hint: hint))
         } else {
             panel.contentView = hosting(ShelfView(model: model))
         }
