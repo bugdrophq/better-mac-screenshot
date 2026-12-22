@@ -99,7 +99,7 @@ def sign_app(app, release, identity):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Sign the BugDrop app in a universal archive in place.")
+    parser = argparse.ArgumentParser(allow_abbrev=False, description="Sign the BugDrop app in a universal archive in place.")
     parser.add_argument("tag")
     parser.add_argument("build")
     parser.add_argument("archive", type=Path)
