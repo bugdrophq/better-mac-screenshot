@@ -48,7 +48,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
             styleMask: [.titled, .resizable, .closable, .miniaturizable],
             backing: .buffered, defer: false
         )
-        window.title = FixtureSession.id == nil ? "Better Mac Screenshot" : "Test Inbox · Synthetic only"
+        window.title = FixtureSession.id == nil ? AppIdentity.name : "Test Inbox · Synthetic only"
         window.contentView = host
         window.contentMinSize = NSSize(width: 760, height: 510)
         window.isReleasedWhenClosed = false
