@@ -15,6 +15,12 @@ Save the sample, quit the test app and run `scripts/qa run "$id"` to reopen the 
 
 Quit both tools before running `scripts/qa clean "$id"`. Cleanup runs inside the QA sandbox and removes only that session. Keep the UUID until cleanup succeeds. Never clear an entire app container or change system permissions for this test.
 
+## First launch
+
+Use a fresh UUID with `scripts/qa run "$id" --welcome` to include first-run detection.
+Relaunch with the same arguments to check persistence. Append `--sample-capture` for simulated
+capture access. The ordinary QA commands bypass Welcome so editor fixtures remain independent.
+
 ## Capture simulation
 
 Run `scripts/qa run "$id" --sample-capture` while the receiver is running. The QA defaults add Option to the usual capture and shelf shortcuts. Check availability in the inbox, then click the receiver’s text field immediately before pressing the shortcut. Verify focus returns there after Escape, Discard or Save. Control–Option–Shift–4 selects a synthetic checkout window or region. The QA binary replaces real window enumeration and screen capture with generated imagery. This tests Orbit, editing, focus and shelf recovery without granting recording permission. It does not verify live ScreenCaptureKit behavior. Omit the flag to test denial.

@@ -11,7 +11,9 @@ struct InboxView: View {
 
     var body: some View {
         Group {
-            if model.editing {
+            if let welcome = model.welcome, welcome.showing {
+                WelcomeView(state: welcome)
+            } else if model.editing {
                 editor
             } else if let review = model.review {
                 ReportReviewView(model: model, review: review)

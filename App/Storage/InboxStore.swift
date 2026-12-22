@@ -57,16 +57,22 @@ actor InboxStore {
         try InboxSnapshot(captures: captures(context).map(\.summary), reports: reports(context).map(\.summary))
     }
 
-    func load() throws -> InboxSnapshot {
-        // The first launch, cancelled selection and permission denial don't create an empty database.
+    func loadForLaunch() throws -> (snapshot: InboxSnapshot, existingLibrary: Bool) {
+        // Opening a SwiftData container creates its store. Leave a fresh directory
+        // untouched so relaunching during setup is not mistaken for an upgrade.
         if container == nil {
             do {
-                _ = try directory.resourceValues(forKeys: [.isDirectoryKey])
+                let entries = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+                guard entries.contains("Inbox.store") else { return (InboxSnapshot(), false) }
             } catch CocoaError.fileReadNoSuchFile {
-                return InboxSnapshot()
+                return (InboxSnapshot(), false)
             }
         }
-        return try snapshot(context())
+        return try (snapshot(context()), true)
+    }
+
+    func load() throws -> InboxSnapshot {
+        try loadForLaunch().snapshot
     }
 
     func open(_ id: UUID, thumbnail: Bool = false) throws -> Shot {

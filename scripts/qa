@@ -49,11 +49,12 @@ case "${1:-}" in
         verify
         case "$action" in
             run)
-                [[ $# == 0 || ( $# == 1 && ( "$1" == --sample-editor || "$1" == --sample-capture ) ) ]] || exit 2
+                [[ $# == 0 || ( $# == 1 && ( "$1" == --sample-editor || "$1" == --sample-capture || "$1" == --welcome ) ) ||
+                    ( $# == 2 && "$1" == --welcome && "$2" == --sample-capture ) ]] || exit 2
                 launch "$app" "$app/Contents/MacOS/BetterMacScreenshot" --fixture-inbox "$id" "$@" ;;
             clean) "$app/Contents/MacOS/BetterMacScreenshot" --fixture-inbox "$id" --clear-fixture ;;
             receiver) launch "$receiver" "$receiver/Contents/MacOS/OfflineReceiver" "$id" "$@" ;;
         esac
         ;;
-    *) echo 'Usage: scripts/qa build | run UUID [--sample-editor|--sample-capture] | receiver UUID [--reject] | clean UUID' >&2; exit 2 ;;
+    *) echo 'Usage: scripts/qa build | run UUID [--sample-editor|[--welcome] [--sample-capture]] | receiver UUID [--reject] | clean UUID' >&2; exit 2 ;;
 esac
