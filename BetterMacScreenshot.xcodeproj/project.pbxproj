@@ -23,6 +23,7 @@
 		19A6489A82629A1B2B1BF87C /* StoredCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 759BAE2AAB9D862E3CA2FB13 /* StoredCapture.swift */; };
 		1B4BF3F80D7AF608AF861B08 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F0AB5E5637504EA28550CB /* WelcomeView.swift */; };
 		1B6FC8729A4F8A2A14593EAD /* EditorSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D19E6144767AC419113D8D /* EditorSession.swift */; };
+		1C2A2CDF7DE84E2A573B986B /* AppIdentityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C20DFAAF82FECC979FF1532 /* AppIdentityTests.swift */; };
 		208915AF83210539708E99EC /* WelcomeHintTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADAC4D758B8F1A83D21BDECA /* WelcomeHintTests.swift */; };
 		223A659DBCD7CE69BDB1EE69 /* InboxViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE13C5067285BD8A5D36143C /* InboxViewTests.swift */; };
 		23F183E2DBFBA91CB3CE5004 /* PracticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BE977A994C61144FF98C6D2 /* PracticeTests.swift */; };
@@ -96,6 +97,7 @@
 		AF1762F20E64600E771DB5DF /* ReportSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A35E4FC1A955F0E571DAECE6 /* ReportSheetView.swift */; };
 		B176EB4616A5FD4DFB8A8C3C /* ReviewImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D48050DA32FB525810B2D9AB /* ReviewImage.swift */; };
 		B2F66A195DC46EF0793D3039 /* PDFPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A0DE2ECE1F25F6DB01D5A3 /* PDFPreview.swift */; };
+		B33C99B93401A05AF5047946 /* BugDrop.icon in Resources */ = {isa = PBXBuildFile; fileRef = 3443DB838039CF37DE821A59 /* BugDrop.icon */; };
 		B5E0CCA09D178277C226673F /* AnnotatedPNG.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7675646DB3354CBD5FB725 /* AnnotatedPNG.swift */; };
 		B79B8960A79B20D9DDF7872B /* AccessRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8BD204035A984441F5EF3D3 /* AccessRecovery.swift */; };
 		BB8CFBFC38BBD2F5240D5D63 /* CaptureChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D12188D5FA54D19DDE003A6 /* CaptureChord.swift */; };
@@ -129,6 +131,7 @@
 		E7DA3C48FED489E9C54B361B /* ShotArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BD6B7B0C0958507C3374828 /* ShotArtwork.swift */; };
 		E852A73638D905501F4C75ED /* TravelingHighlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4447059B472B6B3073D2381 /* TravelingHighlight.swift */; };
 		EA0C1FBF9850A705416159AA /* StartReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113E007E1C62C738E1CF4090 /* StartReportView.swift */; };
+		ECDAC75459123C8C63432841 /* AppIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B94F77881B063957099939DA /* AppIdentity.swift */; };
 		EE71573A823472C869D8F8B3 /* ShelfPractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDB41AF2EC526D37CD88BD43 /* ShelfPractice.swift */; };
 		F3FA8ECE47C0E66775C2F0BB /* ShelfSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FC428161B3E335AB7312600 /* ShelfSettings.swift */; };
 		F684C4EA44119BB0E16F3F27 /* EditorInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C08F6C19C6F34F0BABDED5 /* EditorInteraction.swift */; };
@@ -172,12 +175,15 @@
 		28AD5365A8B2170BC3903F53 /* FileDrag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDrag.swift; sourceTree = "<group>"; };
 		2A35057E61BB1CC763523765 /* LiveTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTarget.swift; sourceTree = "<group>"; };
 		2BAB394AD6D06D6DEB789F00 /* SavedThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedThumbnail.swift; sourceTree = "<group>"; };
+		2C20DFAAF82FECC979FF1532 /* AppIdentityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIdentityTests.swift; sourceTree = "<group>"; };
 		2DA8E743E38BB57C5501D10F /* BetterMacScreenshotApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BetterMacScreenshotApp.swift; sourceTree = "<group>"; };
 		3039CAA292630FC5BCE7D141 /* CheckoutFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckoutFixture.swift; sourceTree = "<group>"; };
 		312AAB1007C4F95F5710D379 /* OrbitWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitWindow.swift; sourceTree = "<group>"; };
 		332E48B49785C6CA62079DA2 /* InboxStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxStore.swift; sourceTree = "<group>"; };
 		33D40712DDD7CEB2B8433B73 /* SampleCheckout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleCheckout.swift; sourceTree = "<group>"; };
+		3443DB838039CF37DE821A59 /* BugDrop.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = BugDrop.icon; sourceTree = "<group>"; };
 		3444D1613E18A65D6715C61C /* BugDropPlayground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BugDropPlayground.swift; sourceTree = "<group>"; };
+		3649E045B3152ED91F8A5C50 /* BugDrop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BugDrop.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		402459A39144257DDEFA897C /* ImageTransformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageTransformTests.swift; sourceTree = "<group>"; };
 		40BB82797950B0276AF2FB35 /* PNGTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PNGTests.swift; sourceTree = "<group>"; };
 		4401B5709177B167DA273E6C /* CaptureBoundary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureBoundary.swift; sourceTree = "<group>"; };
@@ -229,6 +235,7 @@
 		B3CFB295EE635C989914E9FB /* DesktopStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopStudy.swift; sourceTree = "<group>"; };
 		B4447059B472B6B3073D2381 /* TravelingHighlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelingHighlight.swift; sourceTree = "<group>"; };
 		B7D19E6144767AC419113D8D /* EditorSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSession.swift; sourceTree = "<group>"; };
+		B94F77881B063957099939DA /* AppIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIdentity.swift; sourceTree = "<group>"; };
 		BB7F9D36EEBA734C7D28C678 /* InboxGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxGrid.swift; sourceTree = "<group>"; };
 		BC8101AA9B9B7E52BF2CB12A /* InboxStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxStudy.swift; sourceTree = "<group>"; };
 		BCD0CDFED985FD821C9C62A2 /* InboxCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxCard.swift; sourceTree = "<group>"; };
@@ -245,7 +252,6 @@
 		D80B4CE31128D0C8FBDBF1DD /* ReportPDF.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportPDF.swift; sourceTree = "<group>"; };
 		D84337DAF554DC6B8384C489 /* DesktopFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopFixture.swift; sourceTree = "<group>"; };
 		D8BD204035A984441F5EF3D3 /* AccessRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessRecovery.swift; sourceTree = "<group>"; };
-		DE92AC3F6C0DB26C72CBC918 /* BetterMacScreenshot.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BetterMacScreenshot.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DEF9BD9BBEE541B3BB51C434 /* CaptureModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureModel.swift; sourceTree = "<group>"; };
 		DFC4F517E3534E324864B07D /* ImageTransform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageTransform.swift; sourceTree = "<group>"; };
 		E4D827ACE734CEDCD3B5D252 /* FeedbackWorkflowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackWorkflowTests.swift; sourceTree = "<group>"; };
@@ -361,7 +367,9 @@
 		71DEA9ECB157789C1F57BFA8 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				B94F77881B063957099939DA /* AppIdentity.swift */,
 				2DA8E743E38BB57C5501D10F /* BetterMacScreenshotApp.swift */,
+				3443DB838039CF37DE821A59 /* BugDrop.icon */,
 				0C2325D18B82C47098C36BBF /* Inbox */,
 				7A099905A4C23B8FC15769CC /* Reports */,
 				CB57F3E451611E9C2F73D77F /* Shared */,
@@ -416,8 +424,8 @@
 		C89028A871AA8396E4AA2169 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				DE92AC3F6C0DB26C72CBC918 /* BetterMacScreenshot.app */,
 				228CA9F8313FBB29811F32E7 /* BetterMacScreenshotTests.xctest */,
+				3649E045B3152ED91F8A5C50 /* BugDrop.app */,
 				A4DA7BACE1A3334C4498CFE3 /* BugDropPlayground.app */,
 			);
 			name = Products;
@@ -450,6 +458,7 @@
 		E179803508897186F6E12A95 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				2C20DFAAF82FECC979FF1532 /* AppIdentityTests.swift */,
 				706D75F296C3B6DFBE57A9C1 /* CaptureFlowTests.swift */,
 				FB76BD093E7D973CBE3D3660 /* EditorCompatibilityTests.swift */,
 				8453CD22CAB842BEC58140F3 /* EditorSessionTests.swift */,
@@ -500,6 +509,7 @@
 			buildConfigurationList = A3C0FE533F2DAF876AE26B68 /* Build configuration list for PBXNativeTarget "BetterMacScreenshot" */;
 			buildPhases = (
 				54C485EF927ACC915401A226 /* Sources */,
+				A11A5A79B0B3A59B2BA1821C /* Resources */,
 			);
 			buildRules = (
 			);
@@ -509,7 +519,7 @@
 			packageProductDependencies = (
 			);
 			productName = BetterMacScreenshot;
-			productReference = DE92AC3F6C0DB26C72CBC918 /* BetterMacScreenshot.app */;
+			productReference = 3649E045B3152ED91F8A5C50 /* BugDrop.app */;
 			productType = "com.apple.product-type.application";
 		};
 		75EE9644413E51142C318F51 /* BetterMacScreenshotTests */ = {
@@ -579,6 +589,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		A11A5A79B0B3A59B2BA1821C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B33C99B93401A05AF5047946 /* BugDrop.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		54C485EF927ACC915401A226 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -587,6 +608,7 @@
 				859DDDEDEAF18C94554A612E /* AccessBanner.swift in Sources */,
 				B79B8960A79B20D9DDF7872B /* AccessRecovery.swift in Sources */,
 				E6785D8D7FCEADD7B6BB2F6B /* AnnotatedPNG.swift in Sources */,
+				ECDAC75459123C8C63432841 /* AppIdentity.swift in Sources */,
 				F6B220228EEF4F9B7F975157 /* BetterMacScreenshotApp.swift in Sources */,
 				9FC8486F882A4C7B6D94BD8D /* CanvasInput.swift in Sources */,
 				61B66AB248E220171BED0697 /* CaptureBoundary.swift in Sources */,
@@ -659,6 +681,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1C2A2CDF7DE84E2A573B986B /* AppIdentityTests.swift in Sources */,
 				DF85C91EA2589A2F148FB972 /* CaptureFlowTests.swift in Sources */,
 				73C8E10AA078262957B2110E /* EditorCompatibilityTests.swift in Sources */,
 				93B46E458D4D645D5F5244CF /* EditorSessionTests.swift in Sources */,
@@ -747,17 +770,20 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 11AF028745CAB065019ECB40 /* LocalSigning.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = BugDrop;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
-				INFOPLIST_KEY_CFBundleDisplayName = "Better Mac Screenshot";
+				INFOPLIST_KEY_CFBundleDisplayName = "BugDrop Dev";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.bugdrop.BetterMacScreenshot;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bugdrop.BetterMacScreenshot.Dev;
+				PRODUCT_MODULE_NAME = BetterMacScreenshot;
+				PRODUCT_NAME = BugDrop;
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -774,7 +800,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.bugdrop.BetterMacScreenshotTests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BetterMacScreenshot.app/Contents/MacOS/BetterMacScreenshot";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BugDrop.app/Contents/MacOS/BugDrop";
 			};
 			name = Release;
 		};
@@ -870,24 +896,27 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.bugdrop.BetterMacScreenshotTests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BetterMacScreenshot.app/Contents/MacOS/BetterMacScreenshot";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BugDrop.app/Contents/MacOS/BugDrop";
 			};
 			name = Debug;
 		};
 		CCE211425596092531C1B9B9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = BugDrop;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
-				INFOPLIST_KEY_CFBundleDisplayName = "Better Mac Screenshot";
+				INFOPLIST_KEY_CFBundleDisplayName = BugDrop;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.bugdrop.BetterMacScreenshot;
+				PRODUCT_MODULE_NAME = BetterMacScreenshot;
+				PRODUCT_NAME = BugDrop;
 				SDKROOT = macosx;
 			};
 			name = Release;

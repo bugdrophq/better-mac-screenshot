@@ -1,0 +1,124 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:1.00000,0.98039,0.95686,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.12549,0.16078,0.13725,1.00000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "name": "Highlights",
+          "image-name": "Highlights.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,0.98039,0.95686,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,0.98039,0.95686,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eyes",
+          "image-name": "Eyes.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.19216,0.12941,0.11373,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.06667,0.12941,0.09412,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bug",
+          "image-name": "Bug.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.83529,0.28627,0.19608,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.17255,0.79608,0.47059,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Legs",
+          "image-name": "Legs.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.58039,0.24314,0.17255,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.69412,0.95294,0.80784,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Drop",
+          "image-name": "Drop.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,0.86275,0.79608,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.14510,0.34902,0.24706,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "name": "BugDrop",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.12
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

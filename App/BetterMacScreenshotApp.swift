@@ -5,7 +5,7 @@ struct BetterMacScreenshotApp: App {
     @NSApplicationDelegateAdaptor(InboxApplication.self) private var application
 
     var body: some Scene {
-        MenuBarExtra("Better Mac Screenshot", systemImage: "viewfinder") {
+        MenuBarExtra(AppIdentity.name, systemImage: "viewfinder") {
             Button("Capture Screenshot", systemImage: "camera") { application.capture() }
                 .disabled(application.model.preventsCapture || application.model.live.busy)
             Button("Start Report", systemImage: "doc.badge.plus") { application.startReport() }
@@ -19,7 +19,7 @@ struct BetterMacScreenshotApp: App {
             Divider()
             Button("Show Welcome") { application.showWelcome() }
                 .disabled(!application.model.canReplayWelcome)
-            Button("Quit Better Mac Screenshot") { NSApp.terminate(nil) }
+            Button("Quit \(AppIdentity.name)") { NSApp.terminate(nil) }
         }
         Settings {
             ShortcutControl().padding(24).frame(minWidth: 360)

@@ -35,4 +35,8 @@ dead-code: release
 		--index-store-path .build/release/Index.noindex/DataStore \
 		--strict --disable-update-check --relative-results
 
-check: lint test dead-code
+check: distribution-tests lint test dead-code
+
+.PHONY: distribution-tests
+distribution-tests:
+	python3 -B -m unittest discover -s scripts/distribution

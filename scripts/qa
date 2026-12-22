@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="$PWD/.build/qa"
-app="$out/Build/Products/Debug/BetterMacScreenshot.app"
+app="$out/Build/Products/Debug/BugDrop.app"
 receiver="$out/OfflineReceiver.app"
 identity=dev.bugdrop.BetterMacScreenshot.QA
 verify() {
@@ -33,7 +33,8 @@ case "${1:-}" in
     build)
         xcodebuild -quiet -project BetterMacScreenshot.xcodeproj -scheme BetterMacScreenshot \
             -configuration Debug -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$out" \
-            PRODUCT_BUNDLE_IDENTIFIER="$identity" SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG FIXTURE_ONLY" build
+            PRODUCT_BUNDLE_IDENTIFIER="$identity" INFOPLIST_KEY_CFBundleDisplayName="BugDrop QA" \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG FIXTURE_ONLY" build
         verify
         mkdir -p "$receiver/Contents/MacOS"
         cp QA/Info.plist "$receiver/Contents/Info.plist"
@@ -51,8 +52,8 @@ case "${1:-}" in
             run)
                 [[ $# == 0 || ( $# == 1 && ( "$1" == --sample-editor || "$1" == --sample-capture || "$1" == --welcome ) ) ||
                     ( $# == 2 && "$1" == --welcome && "$2" == --sample-capture ) ]] || exit 2
-                launch "$app" "$app/Contents/MacOS/BetterMacScreenshot" --fixture-inbox "$id" "$@" ;;
-            clean) "$app/Contents/MacOS/BetterMacScreenshot" --fixture-inbox "$id" --clear-fixture ;;
+                launch "$app" "$app/Contents/MacOS/BugDrop" --fixture-inbox "$id" "$@" ;;
+            clean) "$app/Contents/MacOS/BugDrop" --fixture-inbox "$id" --clear-fixture ;;
             receiver) launch "$receiver" "$receiver/Contents/MacOS/OfflineReceiver" "$id" "$@" ;;
         esac
         ;;

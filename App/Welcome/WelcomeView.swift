@@ -48,7 +48,7 @@ struct WelcomeView: View {
     private var status: Text {
         if access.granted { return Text("Screen capture is enabled.") }
         if needsSettings {
-            return Text("Enable Better Mac Screenshot in Screen Recording. Reopen the app if macOS asks.")
+            return Text("Enable \(AppIdentity.name) in Screen Recording. Reopen the app if macOS asks.")
         }
         return Text("Allow screen recording to capture a window or region.")
     }
