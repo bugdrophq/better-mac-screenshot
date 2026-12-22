@@ -82,12 +82,6 @@ final class InboxModel: CaptureModel {
         if let id { browse(id) }
     }
 
-    func capture() {
-        guard !preventsCapture else { return }
-        prepareForCapture()
-        live.begin(self)
-    }
-
     func load() async {
         guard !loaded, !working else { return }
         working = true
@@ -129,7 +123,11 @@ final class InboxModel: CaptureModel {
             snapshot = try await store.save(draft, editing: reopening, reportID: activeID)
             loaded = true
             if !reopening && filterID != nil { browse(activeID) }
-            if !reopening { saved = snapshot.captures.first { $0.id == draft.id } }
+            if !reopening {
+                welcome?.dismiss(.capture)
+                welcome?.dismiss(.pin)
+                saved = snapshot.captures.first { $0.id == draft.id }
+            }
             selection = [draft.id]
             closeEditor()
         } catch {
@@ -277,5 +275,17 @@ final class InboxModel: CaptureModel {
         } catch {
             problem = "Couldn’t delete the selection. \(error.localizedDescription)"
         }
+    }
+}
+
+extension InboxModel {
+    var showPinHint: Bool {
+        editing && !reopening && tool == .pin && draft.pins.isEmpty && welcome?.offers(.pin) == true
+    }
+
+    func capture() {
+        guard !preventsCapture else { return }
+        prepareForCapture()
+        live.begin(self)
     }
 }

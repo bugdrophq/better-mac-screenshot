@@ -4,6 +4,23 @@ import Observation
 @MainActor
 @Observable
 final class WelcomeState {
+    enum Hint: String {
+        case capture, pin, shelf
+    }
+
+    private static let hintsKey = "welcome.v1.learned"
+    private var learned: Set<String>
+
+    func offers(_ hint: Hint) -> Bool {
+        progress == .started && !blocksCommands && !learned.contains(hint.rawValue)
+    }
+
+    func dismiss(_ hint: Hint) {
+        guard offers(hint) else { return }
+        learned.insert(hint.rawValue)
+        preferences.set(learned.sorted(), forKey: Self.hintsKey)
+    }
+
     private enum Progress: String {
         case pending, existing, skipped, started
     }
@@ -19,6 +36,7 @@ final class WelcomeState {
     // Snapshot prior use before shortcut registration writes its default chords.
     init(preferences: UserDefaults) {
         self.preferences = preferences
+        learned = Set(preferences.stringArray(forKey: Self.hintsKey) ?? [])
         let captureKeys = ["captureShortcut", "captureShortcutIsCustom", "playground.captureShortcut"]
         let shelfKeys = ["shelfShortcut", "shelfShortcutDisabled", "showThumbnailAfterSave"]
         let priorKeys = captureKeys + shelfKeys + ["playground.shortcutDisabled"]
@@ -44,9 +62,11 @@ final class WelcomeState {
 
     func finish(skipping: Bool) {
         guard showing, practice?.editor.editing != true else { return }
+        let placedPin = practice?.saved?.pins.isEmpty == false
         practice = nil
-        if progress == .pending { record(skipping ? .skipped : .started) }
+        if progress == .pending || (skipping && progress == .started) { record(skipping ? .skipped : .started) }
         showing = false
+        if placedPin { dismiss(.pin) }
     }
 
     private func record(_ value: Progress) {

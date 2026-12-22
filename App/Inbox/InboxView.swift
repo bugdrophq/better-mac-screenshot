@@ -42,8 +42,11 @@ struct InboxView: View {
             }
         }
         .task { await model.load() }
+        .onChange(of: model.welcome?.offers(.capture), initial: true) {
+            if model.welcome?.offers(.capture) == true { model.live.access.refresh() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if model.welcome?.showing == true || model.showAccess {
+            if model.welcome?.showing == true || model.showAccess || model.welcome?.offers(.capture) == true {
                 model.live.access.refresh()
             }
         }
@@ -72,6 +75,14 @@ struct InboxView: View {
                 save: { Task { await model.save() } },
                 discard: { model.confirmDiscard = true }
             )
+            .overlay(alignment: .top) {
+                if model.showPinHint {
+                    FirstPinHint { model.welcome?.dismiss(.pin) }
+                }
+            }
+            .onChange(of: model.draft.pins.isEmpty) {
+                if !model.draft.pins.isEmpty { model.welcome?.dismiss(.pin) }
+            }
         }
         .alert("Discard changes?", isPresented: $model.confirmDiscard) {
             Button("Keep Editing", role: .cancel) {}
@@ -119,8 +130,11 @@ struct InboxView: View {
                     .font(.system(size: 40, weight: .light))
                     .foregroundStyle(model.palette.accent)
                     .accessibilityHidden(true)
-                Text(model.filter == nil ? "No Screenshots" : "No Screenshots in Report")
-                    .font(.title2.weight(.semibold))
+                if model.welcome?.offers(.capture) == true && model.live.access.granted {
+                    Text("Ready to capture").font(.title2.bold())
+                } else {
+                    Text("No Screenshots").font(.title2.bold())
+                }
                 if model.snapshot.reports.isEmpty { actions }
             }
         }
@@ -178,8 +192,7 @@ struct InboxView: View {
                 }
                 .buttonStyle(.plain)
             }
-            Button("Capture Screenshot", systemImage: "viewfinder") { model.capture() }
-                .primaryAction(model.palette)
+            CaptureButton(model: model)
         }
     }
 
