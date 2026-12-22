@@ -10,6 +10,13 @@ struct CanvasInput: NSViewRepresentable {
     func updateNSView(_ view: Surface, context: Context) {
         view.enabled = enabled
         view.drawing = editor.model.tool == .draw
+        if let pin = editor.selectedPin {
+            let point = pin.position
+            view.setAccessibilityValue(
+                "Pin at \(point.x.rounded().formatted()), \(point.y.rounded().formatted()) pixels")
+        } else {
+            view.setAccessibilityValue(editor.model.tool.rawValue)
+        }
         if editor.editingNote == nil && enabled {
             view.requestFocus()
         }
@@ -48,7 +55,8 @@ struct CanvasInput: NSViewRepresentable {
             setAccessibilityElement(true)
             setAccessibilityRole(.group)
             setAccessibilityLabel("Annotation canvas")
-            setAccessibilityHelp("Return edits the selected pin or adds a pin at the center.")
+            setAccessibilityHelp(
+                "Return adds or edits a pin. Arrow keys move a selected pin. Hold Shift for 10 pixels.")
         }
 
         required init?(coder: NSCoder) { nil }
@@ -136,6 +144,7 @@ struct CanvasInput: NSViewRepresentable {
                 super.keyDown(with: event)
                 return
             }
+            if movePin(event) { return }
             let key = event.charactersIgnoringModifiers?.lowercased()
             if key == " " {
                 space = true
@@ -153,6 +162,19 @@ struct CanvasInput: NSViewRepresentable {
             } else {
                 super.keyDown(with: event)
             }
+        }
+
+        private func movePin(_ event: NSEvent) -> Bool {
+            let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
+            let delta: CGSize
+            switch event.specialKey {
+            case .leftArrow: delta = CGSize(width: -step, height: 0)
+            case .rightArrow: delta = CGSize(width: step, height: 0)
+            case .upArrow: delta = CGSize(width: 0, height: -step)
+            case .downArrow: delta = CGSize(width: 0, height: step)
+            default: return false
+            }
+            return editor.nudgePin(by: delta)
         }
 
         override func keyUp(with event: NSEvent) {

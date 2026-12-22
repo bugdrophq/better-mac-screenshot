@@ -107,16 +107,17 @@ struct InboxView: View {
 
     private var empty: some View {
         VStack(spacing: 16) {
-            Image(systemName: "photo.stack")
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(model.palette.accent)
-                .accessibilityHidden(true)
-            Text(model.filter == nil ? "No Screenshots" : "No Screenshots in Report")
-                .font(.title2.weight(.semibold))
             if !model.loaded && model.loadFailed {
+                Label("Inbox unavailable", systemImage: "exclamationmark.triangle").font(.title2.bold())
                 Button("Retry") { Task { await model.load() } }
-            } else if model.snapshot.reports.isEmpty {
-                actions
+            } else if model.loaded {
+                Image(systemName: "photo.stack")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(model.palette.accent)
+                    .accessibilityHidden(true)
+                Text(model.filter == nil ? "No Screenshots" : "No Screenshots in Report")
+                    .font(.title2.weight(.semibold))
+                if model.snapshot.reports.isEmpty { actions }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -201,13 +202,17 @@ struct InboxView: View {
                 Button("Stop") { model.collect(nil) }
             }
             Spacer()
-            Button(model.shelf.visible ? "Hide Shelf" : "Show Shelf", systemImage: "tray.full") {
+            let shelfTitle = model.shelf.visible ? "Hide Shelf" : "Show Shelf"
+            let binding = GlobalShortcut.shelf
+            Button(shelfTitle, systemImage: "tray.full") {
                 model.shelf.toggle()
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
-            .help(model.shelf.visible ? "Hide Shelf" : "Show Shelf")
+            .help(binding.active ? "\(shelfTitle) (\(binding.chord.display))" : shelfTitle)
             let shortcut = GlobalShortcut.shared
+            let shortcutStatus = shortcut.active ? shortcut.chord.display : shortcut.enabled ? "Unavailable" : "Off"
+            let shelfStatus = binding.active ? binding.chord.display : binding.enabled ? "Unavailable" : "Off"
             Button {
                 shortcutVisible.toggle()
             } label: {
@@ -219,6 +224,8 @@ struct InboxView: View {
                 )
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Change shortcuts")
+            .accessibilityValue("Capture \(shortcutStatus), shelf \(shelfStatus)")
             .help("Change shortcuts")
             .popover(isPresented: $shortcutVisible) { ShortcutControl().padding(20) }
         }

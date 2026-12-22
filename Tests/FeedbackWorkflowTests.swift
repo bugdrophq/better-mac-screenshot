@@ -66,3 +66,51 @@ struct FeedbackWorkflowTests {
         }
     }
 }
+
+extension FeedbackWorkflowTests {
+    @Test(
+        "Both report entry points preserve the reviewed delivery after linked edits and deletion",
+        arguments: [true, false])
+    func lifecycle(startFirst: Bool) async throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = InboxModel(store: InboxStore(directory: root))
+        if startFirst { await model.startReport("Checkout") }
+        for region in [false, true] {
+            try annotate(model, region: region)
+            await model.save()
+        }
+        if startFirst {
+            model.collect(nil)
+        } else {
+            model.selection = Set(model.snapshot.captures.map(\.id))
+            await model.startReport("Checkout")
+        }
+        let reopened = InboxModel(store: InboxStore(directory: root))
+        await reopened.load()
+        let report = try #require(reopened.snapshot.reports.first)
+        reopened.browse(report.id)
+        #expect(reopened.activeID == nil && report.members.count == 2)
+        await reopened.prepareReview()
+        let review = try #require(reopened.review)
+        #expect(review.pages.map(\.notes) == [["Show delivery date"], ["Explain tax"]])
+        let pdf = try await PDFRenderer().render(review)
+        try reopened.remember(pdf)
+        let folder = try await reopened.store.export(review, into: root)
+        let selected = review.pages[0].id
+        await reopened.editReviewed(selected)
+        reopened.draft.pins[0].note = "Move the delivery date"
+        await reopened.save()
+        #expect(reopened.pdf == nil)
+        await reopened.prepareReview()
+        #expect(reopened.review?.pages.first?.notes == ["Move the delivery date"])
+        reopened.closeReview()
+        reopened.browse(nil)
+        reopened.selection = [selected]
+        #expect(reopened.affectedReports == ["Checkout"])
+        await reopened.deleteSelection()
+        #expect(reopened.snapshot.reports.first?.members == [review.pages[1].id])
+        #expect(try Data(contentsOf: folder.appending(path: "images/001.png")) == review.pages[0].png)
+        #expect(try String(contentsOf: folder.appending(path: "report.md"), encoding: .utf8) == review.markdown)
+    }
+}

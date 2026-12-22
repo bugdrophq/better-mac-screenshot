@@ -36,6 +36,7 @@ struct InboxGrid: View {
                                 InboxCard(
                                     item: item, store: model.store, selected: model.selection.contains(item.id),
                                     select: { select(item.id) },
+                                    toggle: { select(item.id, flags: .command) },
                                     open: { Task { await model.open(item.id) } }
                                 )
                             }
@@ -113,8 +114,7 @@ struct InboxGrid: View {
         .frame(height: 42)
     }
 
-    private func select(_ id: UUID) {
-        let flags = NSEvent.modifierFlags
+    private func select(_ id: UUID, flags: NSEvent.ModifierFlags = NSEvent.modifierFlags) {
         if flags.contains(.shift), let anchor {
             let ids = model.visible.map(\.id)
             if let start = ids.firstIndex(of: anchor), let end = ids.firstIndex(of: id) {

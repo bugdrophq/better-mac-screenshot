@@ -212,3 +212,27 @@ extension EditorSessionTests {
         #expect(editor.snapshot.marks == [dot])
     }
 }
+
+extension EditorSessionTests {
+    @Test("Arrow nudges use image pixels and respect text focus, zoom, bounds and undo")
+    func movePinFromKeyboard() throws {
+        let editor = session()
+        editor.viewport.zoom(to: 3)
+        let step = CGSize(width: -10, height: 1)
+        editor.addPin(at: CGPoint(x: 6, y: 120))
+        let pin = try #require(editor.selection)
+        editor.type("Fix the tax label", for: pin)
+        let typing = editor.nudgePin(by: step)
+        #expect(!typing)
+        editor.endNote()
+        let moved = editor.nudgePin(by: step)
+        #expect(moved && editor.selectedPin?.position == CGPoint(x: 0, y: 121))
+        #expect(editor.selectedPin?.id == pin)
+        editor.undo()
+        #expect(editor.model.draft.pins.first?.position == CGPoint(x: 6, y: 120))
+        editor.redo()
+        #expect(editor.model.draft.pins.first?.position == CGPoint(x: 0, y: 121))
+        let noSelection = editor.nudgePin(by: step)
+        #expect(!noSelection)
+    }
+}

@@ -67,6 +67,7 @@ private struct EditorWorkspace: View {
             Button("Zoom in", systemImage: "plus.magnifyingglass") { zoom(1.25) }
                 .keyboardShortcut("=")
             Button("Fit") { editor.viewport.fit() }
+                .accessibilityAddTraits(editor.viewport.fitting ? .isSelected : [])
                 .help("Fit to window (⌘0)")
             Spacer()
             if model.draft.image != nil {
@@ -80,7 +81,8 @@ private struct EditorWorkspace: View {
             Button("Comments", systemImage: "sidebar.right") { model.inspector.toggle() }
                 .foregroundStyle(model.inspector ? palette.accent : palette.ink)
                 .keyboardShortcut("i", modifiers: [.command, .option])
-                .help("Comments")
+                .accessibilityAddTraits(model.inspector ? .isSelected : [])
+                .help(model.inspector ? "Hide comments (⌥⌘I)" : "Show comments (⌥⌘I)")
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)

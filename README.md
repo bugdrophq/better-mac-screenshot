@@ -101,6 +101,9 @@ Switch to **Select** (V) to move a stroke or change its style.
 | Control | Action |
 | --- | --- |
 | V / P / A / D / R | Select, pin, arrow, draw or rectangle while the canvas has focus |
+| Return on the canvas | Edit the selected pin or add one at the center of the visible area |
+| Escape in a comment | Finish the comment and return to the canvas |
+| Arrow keys / Shift + arrow | Move the selected pin by 1 or 10 source pixels |
 | Drag a selected mark or handle | Move or resize it |
 | Delete | Remove the selection |
 | ⌘Z / ⇧⌘Z | Undo or redo |
@@ -116,6 +119,7 @@ Export does not save changes to the inbox.
 
 For automated UI checks use the [dedicated offline QA build](QA/README.md).
 It requires a test session on every launch, even after a crash. Use synthetic targets only.
+See the [MVP acceptance checklist](docs/acceptance.md) for end-to-end verification.
 
 ## Run locally
 

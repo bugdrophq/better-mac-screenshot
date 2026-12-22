@@ -90,6 +90,7 @@ final class InboxModel: CaptureModel {
         guard !loaded, !working else { return }
         working = true
         defer { working = false }
+        loadFailed = false
         do {
             snapshot = try await store.load()
             loaded = true

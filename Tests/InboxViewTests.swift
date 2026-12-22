@@ -5,9 +5,11 @@ import Testing
 
 @MainActor
 @Test("The empty inbox fits in a compact window")
-func compactInbox() {
+func compactInbox() async {
     let store = InboxStore(directory: URL.temporaryDirectory.appending(path: UUID().uuidString))
-    let view = NSHostingView(rootView: InboxView(model: InboxModel(store: store)))
+    let model = InboxModel(store: store)
+    await model.load()
+    let view = NSHostingView(rootView: InboxView(model: model))
     let size = view.fittingSize
     #expect(size.width > 0 && size.width <= 480)
     #expect(size.height > 0 && size.height <= 320)
@@ -20,4 +22,40 @@ func inboxCommentCount(_ count: Int) {
         pinCount: count, revision: UUID()
     )
     #expect(capture.commentCountLabel == ["0 comments", "1 comment", "2 comments"][count])
+}
+
+@MainActor
+@Test("An unavailable inbox can be retried without leaving the failure state behind")
+func retryInbox() async throws {
+    let url = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: url) }
+    try Data([1]).write(to: url)
+    let model = InboxModel(store: InboxStore(directory: url))
+    await model.load()
+    #expect(model.loadFailed && !model.loaded && model.problem != nil)
+    #expect(try Data(contentsOf: url) == Data([1]))
+    try FileManager.default.removeItem(at: url)
+    model.problem = nil
+    await model.load()
+    #expect(model.loaded && !model.loadFailed && model.problem == nil)
+    #expect(model.snapshot.captures.isEmpty)
+}
+
+extension ReportReviewTests {
+    @Test("A populated review fits the minimum window in both appearances", arguments: [false, true])
+    func compactReview(dark: Bool) async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = try await sample()
+        let review = try #require(model.review)
+        model.dark = dark
+        model.reduce = true
+        let preview = ReportReviewView(model: model, review: review)
+            .environment(model as CaptureModel)
+            .environment(\.colorScheme, dark ? .dark : .light)
+        let host = NSHostingController(rootView: preview)
+        let size = host.sizeThatFits(in: NSSize(width: 760, height: 510))
+        #expect(size.width > 0 && size.width <= 760)
+        #expect(size.height > 0 && size.height <= 510)
+        #expect(model.palette.accent == (dark ? Palette.green : Palette.coral))
+    }
 }
