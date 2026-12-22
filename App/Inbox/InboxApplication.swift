@@ -5,6 +5,20 @@ import SwiftUI
 final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model: InboxModel = {
         if let id = FixtureSession.id {
+            #if DEBUG && FIXTURE_ONLY
+                let others = NSRunningApplication.runningApplications(
+                    withBundleIdentifier: "dev.bugdrop.BetterMacScreenshot.QA")
+                guard !others.contains(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier })
+                else { exit(EXIT_FAILURE) }
+                if CommandLine.arguments.contains("--clear-fixture") {
+                    do {
+                        try FixtureSession.clear(id)
+                        exit(EXIT_SUCCESS)
+                    } catch {
+                        exit(EXIT_FAILURE)
+                    }
+                }
+            #endif
             let fixture = InboxModel(store: InboxStore(directory: FixtureSession.directory(for: id)))
             #if DEBUG
                 EditorFixture.open(in: fixture)

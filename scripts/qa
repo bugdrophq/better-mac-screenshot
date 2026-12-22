@@ -1,0 +1,59 @@
+#!/bin/bash
+# Keep the running development build and all of its data out of UI automation.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out="$PWD/.build/qa"
+app="$out/Build/Products/Debug/BetterMacScreenshot.app"
+receiver="$out/OfflineReceiver.app"
+identity=dev.bugdrop.BetterMacScreenshot.QA
+verify() {
+    codesign --verify --deep --strict "$app"
+    test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist")" = "$identity"
+}
+launch() {
+    local bundle=$1 binary=$2
+    shift 2
+    if ps -A -o comm= | grep -Fx "$binary" >/dev/null; then
+        echo "Quit the previous QA instance first." >&2
+        exit 1
+    fi
+    open -n "$bundle" --args "$@"
+    # Launch Services can accept a request even if the app rejects its session.
+    for attempt in {1..25}; do
+        sleep 0.2
+        if ps -Aww -o command= | grep -Fx "$binary $*" >/dev/null; then
+            sleep 0.5
+            ps -Aww -o command= | grep -Fx "$binary $*" >/dev/null && return 0
+        fi
+    done
+    echo "Could not verify the requested QA session." >&2
+    exit 1
+}
+case "${1:-}" in
+    build)
+        xcodebuild -quiet -project BetterMacScreenshot.xcodeproj -scheme BetterMacScreenshot \
+            -configuration Debug -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$out" \
+            PRODUCT_BUNDLE_IDENTIFIER="$identity" SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG FIXTURE_ONLY" build
+        verify
+        mkdir -p "$receiver/Contents/MacOS"
+        cp QA/Info.plist "$receiver/Contents/Info.plist"
+        xcrun swiftc -swift-version 6 QA/Receiver.swift -o "$receiver/Contents/MacOS/OfflineReceiver"
+        codesign --force --sign - "$receiver"
+        ;;
+    run|clean|receiver)
+        action=$1
+        shift
+        id=${1:?A fixture UUID is required}
+        shift
+        [[ "$id" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] || exit 2
+        verify
+        case "$action" in
+            run)
+                [[ $# == 0 || ( $# == 1 && "$1" == --sample-editor ) ]] || exit 2
+                launch "$app" "$app/Contents/MacOS/BetterMacScreenshot" --fixture-inbox "$id" "$@" ;;
+            clean) "$app/Contents/MacOS/BetterMacScreenshot" --fixture-inbox "$id" --clear-fixture ;;
+            receiver) launch "$receiver" "$receiver/Contents/MacOS/OfflineReceiver" "$id" "$@" ;;
+        esac
+        ;;
+    *) echo 'Usage: scripts/qa build | run UUID [--sample-editor] | receiver UUID [--reject] | clean UUID' >&2; exit 2 ;;
+esac

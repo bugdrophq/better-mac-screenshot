@@ -17,6 +17,30 @@ struct EditorCompatibilityTests {
     }
 
     #if DEBUG
+        @Test("A dedicated QA build requires an explicit session even on a bare relaunch")
+        func requiredFixture() throws {
+            #expect(throws: CocoaError.self) { try FixtureSession.identifier(in: [], required: true) }
+            #expect(throws: CocoaError.self) { try FixtureSession.identifier(in: ["--sample-editor"]) }
+            #expect(try FixtureSession.identifier(in: []) == nil)
+        }
+
+        @Test("Fixture cleanup preserves sibling stores and uses a session-specific pasteboard")
+        @MainActor
+        func cleanup() throws {
+            let id = UUID()
+            let other = UUID()
+            let files = FileManager.default
+            defer { try? FixtureSession.clear(other) }
+            for key in [id, other] {
+                try files.createDirectory(at: FixtureSession.directory(for: key), withIntermediateDirectories: true)
+            }
+            #expect(FixtureSession.name(for: id) != FixtureSession.name(for: other))
+            try FixtureSession.clear(id)
+            try FixtureSession.clear(id)
+            #expect(!files.fileExists(atPath: FixtureSession.directory(for: id).path))
+            #expect(files.fileExists(atPath: FixtureSession.directory(for: other).path))
+        }
+
         @Test("Fixture arguments fail closed and stores stay separate")
         func isolation() async throws {
             let flag = "--fixture-inbox"

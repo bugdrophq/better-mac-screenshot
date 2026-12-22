@@ -7,7 +7,11 @@ final class LiveSession: NSObject {
     private(set) var committing = false
     private(set) var target: LiveTarget?
     private(set) var message: String?
-    let access = ScreenAccess()
+    #if FIXTURE_ONLY
+        let access = ScreenAccess(preflight: { false }, request: { false })
+    #else
+        let access = ScreenAccess()
+    #endif
     private var reviewer: NSRunningApplication?
     private weak var studio: CaptureModel?
     private weak var reviewerHost: NSWindow?

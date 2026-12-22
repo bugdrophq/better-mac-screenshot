@@ -114,12 +114,8 @@ the full source resolution regardless of editor zoom. **Include comments**
 adds a numbered legend below the image and pads very narrow images to fit.
 Export does not save changes to the inbox.
 
-For isolated local QA use a Debug build with `--fixture-inbox` followed by a
-fresh UUID. Check that the window reads **Test Inbox · Synthetic only**.
-This mode uses a temporary inbox, a private pasteboard and temporary PNG and report
-destinations. Append `--sample-editor` to open a synthetic checkout without
-recording the screen. Relaunch with the same UUID alone to check the saved inbox.
-Use only synthetic targets.
+For automated UI checks use the [dedicated offline QA build](QA/README.md).
+It requires a test session on every launch, even after a crash. Use synthetic targets only.
 
 ## Run locally
 
