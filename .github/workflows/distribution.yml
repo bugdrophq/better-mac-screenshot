@@ -1,0 +1,126 @@
+name: BugDrop distribution
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'QA only, from main. Example v0.1.0-beta.1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+# Serialize signing and draft creation across both channels.
+concurrency:
+  group: bugdrop-distribution
+  cancel-in-progress: false
+
+env:
+  QA_VERSION: ${{ inputs.version }}
+
+jobs:
+  validate:
+    if: >-
+      vars.RELEASE_ENABLED == 'true' && github.repository == 'bugdrophq/better-mac-screenshot' &&
+      github.ref_protected &&
+      ((github.event_name == 'push' && github.event.created && !github.event.deleted && !github.event.forced) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: macos-26
+    timeout-minutes: 25
+    outputs:
+      tag: ${{ steps.gate.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/distribution/gate_release.py
+      - run: |
+          make tools
+          make check
+          git diff --exit-code -- BetterMacScreenshot.xcodeproj
+
+  sign:
+    needs: validate
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: release-signing
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
+      candidate: ${{ steps.upload.outputs.artifact-id }}
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build only the reviewed app
+        run: |
+          python3 -m venv "$RUNNER_TEMP/packaging"
+          "$RUNNER_TEMP/packaging/bin/python" -m pip install --only-binary=:all: --require-hashes -r scripts/distribution/requirements.txt
+          echo "$RUNNER_TEMP/packaging/bin" >> "$GITHUB_PATH"
+          python3 -B scripts/distribution/archive.py "$TAG" "$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/archive"
+      - name: Recheck main, tag and checks after approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/distribution/gate_release.py
+      - id: package
+        name: Sign and notarize on this disposable runner
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          DEVELOPER_ID_SHA1: ${{ vars.DEVELOPER_ID_SHA1 }}
+          DEVELOPER_ID_CERT_BASE64: ${{ secrets.DEVELOPER_ID_CERT_BASE64 }}
+          DEVELOPER_ID_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: bash scripts/distribution/sign-runner.sh
+      - name: Encrypt for QA or draft handoff
+        env:
+          HANDOFF_PASSPHRASE: ${{ secrets.HANDOFF_PASSPHRASE }}
+        run: bash scripts/distribution/handoff.sh seal "$RUNNER_TEMP/image" "$RUNNER_TEMP/BugDrop.dmg.gpg"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/BugDrop.dmg.gpg
+          if-no-files-found: error
+          retention-days: 1
+
+  draft:
+    if: github.event_name == 'push'
+    needs: sign
+    environment: release-draft
+    runs-on: macos-26
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign.outputs.candidate }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/incoming
+      - name: Recover the signed candidate
+        env:
+          HANDOFF_PASSPHRASE: ${{ secrets.HANDOFF_PASSPHRASE }}
+        run: bash scripts/distribution/handoff.sh open "$RUNNER_TEMP/verified" "$RUNNER_TEMP/incoming/BugDrop.dmg.gpg"
+      - name: Verify handoff and create a draft
+        env:
+          EXPECTED_DIGEST: ${{ needs.sign.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/distribution/draft.py
