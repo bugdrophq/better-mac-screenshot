@@ -7,6 +7,7 @@ Keep test results local. Record the revision, appearance, display scale and whic
 
 - [ ] Start the QA app with `--welcome` and a new UUID. Restart during Welcome. Verify Skip persists and **Show Welcome** replays it.
 - [ ] Try simulated denial, Check Again, relaunch, Request Again and simulated approval. Verify no selection starts on its own. Existing inboxes and draft-only libraries bypass automatic setup.
+- [ ] With a fresh UUID and `--welcome --sample-capture`, choose Continue and replay Welcome. Verify **Skip for now** remains available with access granted. Press Escape, relaunch and check that the pin and shelf tips stay hidden.
 - [ ] Try a sample with a report already collecting. Check close confirmation, save, reopen, practice drag and keyboard attachment. Verify no PNG export, real shelf update, report addition or inbox item.
 - [ ] With another new UUID and `--welcome --sample-capture`, continue and capture from the receiver. Verify the active shortcuts, Pin hint, thumbnail and return of focus. Repeat after relaunch. Check disabled shortcuts, thumbnails off and a pinned shelf.
 - [ ] Repeat at 760 × 510 in both appearances. Check accessible controls, dismissal and reduced motion. Clean each UUID.

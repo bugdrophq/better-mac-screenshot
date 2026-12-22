@@ -39,10 +39,8 @@ struct WelcomeView: View {
                 Button("Try a sample") { state.practice = PracticeSession() }
                     .buttonStyle(.plain)
             }
-            if !access.granted {
-                Button("Skip for now") { state.finish(skipping: true) }
-                    .buttonStyle(.link).keyboardShortcut(.cancelAction)
-            }
+            Button("Skip for now") { state.finish(skipping: true) }
+                .buttonStyle(.link).keyboardShortcut(.cancelAction)
         }
         .padding(20)
     }
