@@ -37,6 +37,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         let onboarding = FixtureSession.id == nil || CommandLine.arguments.contains("--welcome")
         if onboarding, let defaults = FixtureSession.preferences, !model.editing {
             model.welcome = WelcomeState(preferences: defaults)
+            model.live.access.rememberRequests(in: defaults)
         }
         Task { await TransferFiles.shared.resumeCleanup() }
         NSApp.setActivationPolicy(.regular)
