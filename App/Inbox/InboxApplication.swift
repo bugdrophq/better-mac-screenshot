@@ -34,6 +34,10 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
             ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == nil
         else { return }
+        let onboarding = FixtureSession.id == nil || CommandLine.arguments.contains("--welcome")
+        if onboarding, let defaults = FixtureSession.preferences, !model.editing {
+            model.welcome = WelcomeState(preferences: defaults)
+        }
         Task { await TransferFiles.shared.resumeCleanup() }
         NSApp.setActivationPolicy(.regular)
         let host = NSHostingView(rootView: InboxView(model: model))
@@ -98,6 +102,12 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+    }
+
+    func showWelcome() {
+        guard model.canReplayWelcome else { return }
+        model.replayWelcome()
+        show()
     }
 
     func capture() {

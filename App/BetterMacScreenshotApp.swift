@@ -17,12 +17,18 @@ struct BetterMacScreenshotApp: App {
             Divider()
             Button(application.model.editing ? "Show Editor" : "Show Inbox") { application.show() }
             Divider()
+            Button("Show Welcome") { application.showWelcome() }
+                .disabled(!application.model.canReplayWelcome)
             Button("Quit Better Mac Screenshot") { NSApp.terminate(nil) }
         }
         Settings {
             ShortcutControl().padding(24).frame(minWidth: 360)
         }
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Show Welcome") { application.showWelcome() }
+                    .disabled(!application.model.canReplayWelcome)
+            }
             CommandGroup(after: .newItem) {
                 Button("Show Inbox") { application.show() }.keyboardShortcut("i")
                 Button("Capture Screenshot") { application.capture() }.keyboardShortcut("n")

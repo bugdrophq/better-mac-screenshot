@@ -5,6 +5,7 @@ import SwiftUI
 final class InboxModel: CaptureModel {
     let store: InboxStore
     let shelf = ShelfController()
+    var welcome: WelcomeState?
     var didSaveCapture: ((CaptureSummary) -> Void)?
     private(set) var snapshot = InboxSnapshot() {
         didSet {
@@ -44,7 +45,8 @@ final class InboxModel: CaptureModel {
     }
 
     override var preventsCapture: Bool {
-        sharing || review != nil || editing || working || reportSheet != nil || showReport
+        welcome?.blocksCommands == true || sharing || review != nil || editing || working || reportSheet != nil
+            || showReport
             || confirmDelete || confirmDiscard
             || confirmDeleteReport || problem != nil
     }
@@ -92,8 +94,10 @@ final class InboxModel: CaptureModel {
         defer { working = false }
         loadFailed = false
         do {
-            snapshot = try await store.load()
+            let launch = try await store.loadForLaunch()
+            snapshot = launch.snapshot
             loaded = true
+            welcome?.loaded(existingLibrary: launch.existingLibrary)
         } catch {
             loadFailed = true
             problem = "Couldn’t open the inbox. \(error.localizedDescription)"
