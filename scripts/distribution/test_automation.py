@@ -40,9 +40,10 @@ class AutomationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_revision(SHA, BETA, False)
 
+    @patch("draft.read_notes", return_value="User-facing changes")
     @patch("draft.subprocess.run")
     @patch("draft.subprocess.check_output")
-    def test_draft_only(self, query, run):
+    def test_draft_only(self, query, run, notes):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             image = folder / "BugDrop.dmg"
@@ -56,13 +57,19 @@ class AutomationTests(unittest.TestCase):
                 create(BETA, folder, SHA, digest)
             run.assert_not_called()
             for release in [BETA, Release("v1.2.3", "6")]:
-                assets = [{"name": p.name, "state": "uploaded", "size": p.stat().st_size} for p in folder.iterdir()]
+                assets = [dict(name=p.name, state="uploaded", size=p.stat().st_size,
+                               digest="sha256:" + checksum(p).split()[0]) for p in folder.iterdir()]
                 record = {"isDraft": True, "isPrerelease": release.beta, "assets": assets}
                 query.side_effect = ["[[]]", "Release notes", json.dumps(record)]
                 create(release, folder, SHA, digest)
+                self.assertIn("User-facing changes", run.call_args.kwargs["input"])
                 command = run.call_args.args[0]
                 self.assertEqual(command[-2:], [image, folder / "BugDrop.dmg.sha256"])
                 self.assertIn("--draft", command)
                 self.assertIn("--verify-tag", command)
                 self.assertNotIn("--clobber", command)
                 self.assertEqual("--prerelease" in command, release.beta)
+                record["assets"][0]["digest"] = "sha256:altered"
+                query.side_effect = ["[[]]", "Release notes", json.dumps(record)]
+                with self.assertRaises(ValueError):
+                    create(release, folder, SHA, digest)

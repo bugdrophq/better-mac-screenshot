@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from archive import Release, require
+from notes import read_notes
 
 REPO = "bugdrophq/better-mac-screenshot"
 QUALITY = (".github/workflows/quality.yml", "push")
@@ -54,6 +55,8 @@ def gate():
     release, qa = event(os.environ)
     sha = os.environ["GITHUB_SHA"]
     require(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == sha, "Wrong checkout")
+    if not qa:
+        read_notes(release)
     verify_revision(sha, release, qa)
     return release, qa
 

@@ -202,3 +202,9 @@ GitHub Actions repeats the checks for pull requests and pushes to main.
 
 See [Contributing](CONTRIBUTING.md) for SwiftUI conventions, limits, and
 how to investigate unused code.
+
+## Release operators
+
+See [distribution and recovery](docs/distribution.md) for an offline DMG rehearsal,
+protected notarized QA, version tags, draft verification and the fresh-install checklist.
+The distribution workflow is opt-in. Publishing remains a manual decision.
