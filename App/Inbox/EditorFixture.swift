@@ -41,3 +41,47 @@
         }
     }
 #endif
+
+#if DEBUG && FIXTURE_ONLY
+    @MainActor
+    enum SyntheticCapture {
+        static func checkout(in frame: CGRect) -> CGRect {
+            CGRect(x: frame.midX - 370, y: frame.midY - 240, width: 740, height: 480)
+        }
+
+        static func windows() -> [LiveTarget] {
+            NSScreen.screens.compactMap { screen in
+                guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
+                else { return nil }
+                return .window(id, checkout(in: CGDisplayBounds(id)))
+            }
+        }
+
+        static func image(for target: LiveTarget) async throws -> CGImage {
+            switch target {
+            case .window:
+                return try render(EditorFixture())
+            case .region(let display, let rect):
+                let frame = CGDisplayBounds(display)
+                return try render(
+                    desktop(size: frame.size)
+                        .offset(x: -rect.minX, y: -rect.minY)
+                        .frame(width: rect.width, height: rect.height, alignment: .topLeading)
+                        .clipped())
+            }
+        }
+
+        private static func render(_ view: some View) throws -> CGImage {
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            guard let image = renderer.cgImage else { throw InboxError.image }
+            return image
+        }
+
+        static func desktop(size: CGSize) -> some View {
+            EditorFixture()
+                .frame(width: size.width, height: size.height)
+                .background(Color.indigo)
+        }
+    }
+#endif

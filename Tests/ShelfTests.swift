@@ -74,3 +74,27 @@ extension ShelfTests {
         #expect(frame.minY - display.minY == 12)
     }
 }
+
+extension ShelfTests {
+    @Test("A pinned shelf waits for the editor and sheet, then resumes only once")
+    func resumeOnce() {
+        var state = ShelfReturn()
+        state.suspend(pinned: true, visible: true)
+        let blocked = state.consume(pinned: true, hidden: false, blocked: true)
+        #expect(!blocked && state.pending)
+        let ready = state.consume(pinned: true, hidden: false, blocked: false)
+        #expect(ready && !state.pending)
+        let duplicate = state.consume(pinned: true, hidden: false, blocked: false)
+        #expect(!duplicate)
+    }
+
+    @Test("Dismissing, unpinning or hiding the app prevents an unexpected shelf")
+    func doNotRestore() {
+        for (pinned, visible, hidden) in [(false, true, false), (true, false, false), (true, true, true)] {
+            var state = ShelfReturn()
+            state.suspend(pinned: pinned, visible: visible)
+            let result = state.consume(pinned: pinned, hidden: hidden, blocked: false)
+            #expect(!result && !state.pending)
+        }
+    }
+}

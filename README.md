@@ -42,8 +42,8 @@ the editor’s **Include comments** option or share a report.
 
 By default, a new save shows a thumbnail for six seconds. Drag the image, click
 to open the shelf, or dismiss it with ×. Hovering or dragging pauses dismissal.
-If the shelf was pinned open when capture began, the full shelf returns after
-saving, even with thumbnails off. Re-editing an existing screenshot stays quiet.
+A pinned shelf stays open if access is denied and returns after Save, Discard
+or Escape, even with thumbnails off. Re-editing an existing screenshot stays quiet.
 In Settings or the inbox keyboard popover, switch off **Show thumbnail after
 saving** to keep the shelf available on demand. Set, disable or restore each
 shortcut independently. If a combination is taken, use another one.

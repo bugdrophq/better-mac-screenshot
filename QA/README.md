@@ -14,3 +14,7 @@ Check for **Test Inbox · Synthetic only** and **QA · Offline Receiver** before
 Save the sample, quit the test app and run `scripts/qa run "$id"` to reopen the same temporary inbox. Drag a prepared attachment to the receiver. Look for **Drop accepted** followed by **Reopened** and the expected dimensions or page count. Quit the receiver first. Relaunching it with `--reject` exercises refusal.
 
 Quit both tools before running `scripts/qa clean "$id"`. Cleanup runs inside the QA sandbox and removes only that session. Keep the UUID until cleanup succeeds. Never clear an entire app container or change system permissions for this test.
+
+## Capture simulation
+
+Run `scripts/qa run "$id" --sample-capture` while the receiver is running. The QA defaults add Option to the usual capture and shelf shortcuts. Check availability in the inbox, then click the receiver’s text field immediately before pressing the shortcut. Verify focus returns there after Escape, Discard or Save. Control–Option–Shift–4 selects a synthetic checkout window or region. The QA binary replaces real window enumeration and screen capture with generated imagery. This tests Orbit, editing, focus and shelf recovery without granting recording permission. It does not verify live ScreenCaptureKit behavior. Omit the flag to test denial.

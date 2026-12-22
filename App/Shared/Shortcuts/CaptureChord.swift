@@ -6,9 +6,15 @@ struct CaptureChord: Codable, Equatable {
     let flags: UInt32
     let label: String
 
-    static let standard = CaptureChord(key: UInt32(kVK_ANSI_4), flags: UInt32(controlKey | shiftKey), label: "4")
+    #if FIXTURE_ONLY
+        private static let defaultFlags = UInt32(controlKey | shiftKey | optionKey)
+    #else
+        private static let defaultFlags = UInt32(controlKey | shiftKey)
+    #endif
 
-    static let shelf = CaptureChord(key: UInt32(kVK_ANSI_5), flags: UInt32(controlKey | shiftKey), label: "5")
+    static let standard = CaptureChord(key: UInt32(kVK_ANSI_4), flags: defaultFlags, label: "4")
+
+    static let shelf = CaptureChord(key: UInt32(kVK_ANSI_5), flags: defaultFlags, label: "5")
 
     func matches(_ other: CaptureChord) -> Bool { key == other.key && flags == other.flags }
 

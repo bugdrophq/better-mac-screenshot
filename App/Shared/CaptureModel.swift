@@ -44,6 +44,8 @@ class CaptureModel {
     var palette: Palette { Palette(dark: dark) }
 
     func prepareForCapture() {}
+    func selectionWillBegin() {}
+    func selectionDidStop() {}
     func revealEditor() {}
 
     func edit(_ shot: Shot) {
