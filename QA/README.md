@@ -19,7 +19,9 @@ Quit both tools before running `scripts/qa clean "$id"`. Cleanup runs inside the
 
 Use a fresh UUID with `scripts/qa run "$id" --welcome` to include first-run detection.
 Relaunch with the same arguments to check persistence. Append `--sample-capture` for simulated
-capture access. The ordinary QA commands bypass Welcome so editor fixtures remain independent.
+capture access. Without that flag, **Enable capture** simulates denial. **Simulate approval**
+changes only the current QA process. Relaunch with both flags to simulate a grant across restart.
+The ordinary QA commands bypass Welcome so editor fixtures remain independent.
 
 ## Capture simulation
 

@@ -8,11 +8,7 @@ struct AccessBanner: View {
             Label("Screen recording access needed", systemImage: "lock")
             Spacer()
             if access.requested {
-                Button("Check Again") { access.refresh() }
-                Button("Open System Settings") {
-                    let address = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
-                    if let url = URL(string: address) { NSWorkspace.shared.open(url) }
-                }
+                AccessRecovery(access: access)
             } else {
                 Button("Request Access") { access.requestAccess() }
             }

@@ -42,6 +42,11 @@ struct InboxView: View {
             }
         }
         .task { await model.load() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if model.welcome?.showing == true || model.showAccess {
+                model.live.access.refresh()
+            }
+        }
         .onChange(of: model.preventsCapture) {
             if model.preventsCapture && !model.sharing { model.shelf.hide() }
             if !model.preventsCapture { model.shelf.resume() }
@@ -101,9 +106,6 @@ struct InboxView: View {
             }
             Divider()
             footer
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if model.showAccess && !model.live.access.granted { model.live.access.refresh() }
         }
     }
 
