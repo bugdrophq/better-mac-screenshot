@@ -13,11 +13,11 @@ payload=$3
 options=(--batch --no-symkey-cache --pinentry-mode loopback --passphrase-fd 3)
 case "$mode" in
     seal)
-        gpg "${options[@]}" --symmetric --output "$payload" "$dir/BugDrop.dmg" 3<<<"$HANDOFF_PASSPHRASE"
+        gpg "${options[@]}" --symmetric --output "$payload" "$dir/BetterScreenshot.dmg" 3<<<"$HANDOFF_PASSPHRASE"
         ;;
     open)
         mkdir "$dir"
-        gpg "${options[@]}" --decrypt --output "$dir/BugDrop.dmg" "$payload" 3<<<"$HANDOFF_PASSPHRASE"
+        gpg "${options[@]}" --decrypt --output "$dir/BetterScreenshot.dmg" "$payload" 3<<<"$HANDOFF_PASSPHRASE"
         ;;
     *) exit 2 ;;
 esac

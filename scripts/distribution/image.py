@@ -9,19 +9,20 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from archive import APP_BUNDLE, Release, archived_app, require, verify_app
+from archive import APP_BUNDLE, APP_NAME, Release, archived_app, require, verify_app
 from signing import Identity, check_entitlements, sign_app
 
+IMAGE_NAME = "BetterScreenshot.dmg"
 HERE = Path(__file__).resolve().parent
 
 
 def package(app, output):
     output.mkdir(parents=True)
-    image = output / "BugDrop.dmg"
+    image = output / IMAGE_NAME
     # Keep Apple credentials out of the third-party layout tool.
     env = {k: os.environ[k] for k in ("HOME", "PATH", "TMPDIR") if k in os.environ}
     env.update(BUGDROP_APP=str(app), BUGDROP_BACKGROUND=str(HERE / "background.png"))
-    subprocess.run(["dmgbuild", "-s", HERE / "layout.py", "BugDrop", image], check=True, env=env)
+    subprocess.run(["dmgbuild", "-s", HERE / "layout.py", APP_NAME, image], check=True, env=env)
     return image
 
 

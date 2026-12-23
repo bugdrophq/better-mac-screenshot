@@ -4,7 +4,7 @@ import argparse
 import os
 import subprocess
 
-from archive import ROOT, TAG, Release, require
+from archive import APP_NAME, ROOT, TAG, Release, require
 from gate_release import REPO, api, verify_revision
 from notes import notes_path, read_notes
 
@@ -57,7 +57,7 @@ def prepare(release):
     path = notes_path(release)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x") as stream:
-        stream.write(f"# BugDrop {release.tag}\n\n- TODO replace with user-facing changes.\n")
+        stream.write(f"# {APP_NAME} {release.tag}\n\n- TODO replace with user-facing changes.\n")
     print(f"Edit {path.relative_to(ROOT)} and submit it for review before tagging.")
 
 
