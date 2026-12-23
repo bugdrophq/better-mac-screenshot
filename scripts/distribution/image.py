@@ -9,7 +9,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from archive import Release, require, verify_app
+from archive import APP_BUNDLE, Release, archived_app, require, verify_app
 from signing import Identity, check_entitlements, sign_app
 
 HERE = Path(__file__).resolve().parent
@@ -37,7 +37,7 @@ def inspect(image, release, identity=None):
         mount.mkdir()
         subprocess.run(["hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, image], check=True)
         try:
-            app = mount / "BugDrop.app"
+            app = mount / APP_BUNDLE
             require(not app.is_symlink() and app.is_dir(), "Invalid application")
             require(os.readlink(mount / "Applications") == "/Applications", "Unexpected install link")
             require((mount / ".DS_Store").is_file(), "Missing Finder layout")
@@ -98,7 +98,7 @@ def main(argv=None):
     parser.add_argument("output", type=Path)
     parser.add_argument("--sign-and-submit", action="store_true", help="Sign and send the DMG to Apple")
     args = parser.parse_args(argv)
-    print(deliver(args.archive.resolve() / "Products/Applications/BugDrop.app",
+    print(deliver(archived_app(args.archive.resolve()),
                   Release(args.tag, args.build), args.output.absolute(), args.sign_and_submit))
 
 

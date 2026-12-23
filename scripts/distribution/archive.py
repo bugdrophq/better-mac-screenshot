@@ -9,6 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLE_ID = "dev.bugdrop.BetterMacScreenshot"
+APP_NAME = "BugDrop"
+APP_BUNDLE = f"{APP_NAME}.app"
+ICON_NAME = "BugDrop"
 NUMBER = r"(?:0|[1-9][0-9]*)"
 TAG = re.compile(rf"v({NUMBER}\.{NUMBER}\.{NUMBER})(?:-beta\.([1-9][0-9]*))?")
 
@@ -39,14 +42,18 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def archived_app(archive):
+    return archive / "Products" / "Applications" / APP_BUNDLE
+
+
 def check_info(info, release):
     expected = {
         "CFBundleIdentifier": BUNDLE_ID,
-        "CFBundleDisplayName": "BugDrop",
-        "CFBundleExecutable": "BugDrop",
+        "CFBundleDisplayName": APP_NAME,
+        "CFBundleExecutable": APP_NAME,
         "CFBundleShortVersionString": release.version,
         "CFBundleVersion": release.build,
-        "CFBundleIconName": "BugDrop",
+        "CFBundleIconName": ICON_NAME,
         "LSMinimumSystemVersion": "15.0",
     }
     for key, value in expected.items():
@@ -56,9 +63,9 @@ def check_info(info, release):
 def verify_app(app, release):
     contents = app / "Contents"
     check_info(plistlib.loads((contents / "Info.plist").read_bytes()), release)
-    for name in ("BugDrop.icns", "Assets.car"):
+    for name in (f"{ICON_NAME}.icns", "Assets.car"):
         require((contents / "Resources" / name).is_file(), f"Missing {name}")
-    binary = contents / "MacOS/BugDrop"
+    binary = contents / "MacOS" / APP_NAME
     archs = subprocess.check_output(["lipo", "-archs", binary], text=True).split()
     require(sorted(archs) == ["arm64", "x86_64"], "Expected a universal binary")
     for arch in archs:
@@ -78,7 +85,7 @@ def archive(release, output):
         "ONLY_ACTIVE_ARCH=NO", "ARCHS=arm64 x86_64", "CODE_SIGN_IDENTITY=-",
         f"MARKETING_VERSION={release.version}", f"CURRENT_PROJECT_VERSION={release.build}", "archive",
     ], cwd=ROOT, check=True)
-    app = target / "Products/Applications/BugDrop.app"
+    app = archived_app(target)
     verify_app(app, release)
     return app
 

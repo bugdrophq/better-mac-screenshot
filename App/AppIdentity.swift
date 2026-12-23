@@ -1,5 +1,6 @@
 import Foundation
 
 enum AppIdentity {
-    static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "BugDrop"
+    static let productName = "BugDrop"
+    static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? productName
 }
