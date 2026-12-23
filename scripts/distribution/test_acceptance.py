@@ -28,14 +28,18 @@ class AcceptanceTests(unittest.TestCase):
             with patch("builtins.print"):
                 prepare(BETA)
             path = notes_path(BETA)
+            self.assertEqual(path.read_text().splitlines()[0], "# Better Screenshot v0.1.0-beta.1")
             with self.assertRaises(FileExistsError):
                 prepare(BETA)
             with self.assertRaises(ValueError):
                 read_notes(BETA)
-            path.write_text("# BugDrop v1.0.0\n\nSomething changed")
+            path.write_text("# BugDrop v0.1.0-beta.1\n\nOld title")
             with self.assertRaises(ValueError):
                 read_notes(BETA)
-            path.write_text("# BugDrop v0.1.0-beta.1\n\nPin a detail on a screenshot.")
+            path.write_text("# Better Screenshot v1.0.0\n\nSomething changed")
+            with self.assertRaises(ValueError):
+                read_notes(BETA)
+            path.write_text("# Better Screenshot v0.1.0-beta.1\n\nPin a detail on a screenshot.")
             self.assertEqual(read_notes(BETA), "Pin a detail on a screenshot.")
 
     @patch("cut.git")
@@ -52,7 +56,7 @@ class AcceptanceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, patch("notes.ROOT", Path(temp)), patch("cut.ROOT", Path(temp)):
             path = notes_path(BETA)
             path.parent.mkdir(parents=True)
-            path.write_text("# BugDrop v0.1.0-beta.1\n\nPin a detail on a screenshot.")
+            path.write_text("# Better Screenshot v0.1.0-beta.1\n\nPin a detail on a screenshot.")
             git.side_effect = ["", "https://github.com/bugdrophq/better-mac-screenshot.git", SHA] * 2
             show.side_effect = [subprocess.CalledProcessError(128, "git"), b"different notes"]
             for error in (subprocess.CalledProcessError, ValueError):

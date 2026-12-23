@@ -46,7 +46,7 @@ if Path("current").read_text().splitlines() != expected:
 if os.environ["CASE"] == "sign":
     raise SystemExit("Signing failed")
 Path("image").mkdir()
-Path("image/BugDrop.dmg.sha256").write_text("a" * 64 + "  BugDrop.dmg")
+Path("image/BetterScreenshot.dmg.sha256").write_text("a" * 64 + "  BetterScreenshot.dmg")
 """
 
 

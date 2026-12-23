@@ -46,7 +46,7 @@ class AutomationTests(unittest.TestCase):
     def test_draft_only(self, query, run, notes):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            image = folder / "BugDrop.dmg"
+            image = folder / "BetterScreenshot.dmg"
             image.write_bytes(b"payload")
             digest = checksum(image).split()[0]
             with self.assertRaises(ValueError):
@@ -64,7 +64,10 @@ class AutomationTests(unittest.TestCase):
                 create(release, folder, SHA, digest)
                 self.assertIn("User-facing changes", run.call_args.kwargs["input"])
                 command = run.call_args.args[0]
-                self.assertEqual(command[-2:], [image, folder / "BugDrop.dmg.sha256"])
+                self.assertEqual(command[-2:], [image, folder / "BetterScreenshot.dmg.sha256"])
+                title = f"Better Screenshot {release.tag}"
+                self.assertEqual(command[command.index("--title") + 1], title)
+                self.assertTrue(run.call_args.kwargs["input"].startswith(title + " •"))
                 self.assertIn("--draft", command)
                 self.assertIn("--verify-tag", command)
                 self.assertNotIn("--clobber", command)

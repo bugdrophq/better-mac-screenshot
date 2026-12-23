@@ -14,7 +14,7 @@ class ImageTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.folder = Path(directory.name)
-        self.image = self.folder / "BugDrop.dmg"
+        self.image = self.folder / "BetterScreenshot.dmg"
         self.image.write_bytes(b"test")
         self.release = Release("v1.2.3", "5")
 
@@ -56,7 +56,7 @@ class ImageTests(unittest.TestCase):
         deliver(self.folder, self.release, self.folder, True)
         self.assertEqual(digest.read_text(), checksum(self.image))
         self.assertNotEqual(digest.read_text(), original)
-        self.assertTrue(digest.read_text().endswith("  BugDrop.dmg\n"))
+        self.assertTrue(digest.read_text().endswith("  BetterScreenshot.dmg\n"))
 
     @patch("image.inspect")
     @patch("image.verify_app")

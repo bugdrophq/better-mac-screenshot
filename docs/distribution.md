@@ -1,4 +1,4 @@
-# BugDrop distribution
+# Better Screenshot distribution
 
 Normal builds and `make check` use local ad hoc signing. The shipping workflow operates
 on a fresh universal archive in a disposable workspace. Keep the Debug override local.
@@ -30,7 +30,7 @@ source .build/packaging/bin/activate
 python -m pip install --only-binary=:all: --require-hashes -r scripts/distribution/requirements.txt
 python -B scripts/distribution/archive.py v0.1.0-beta.1 7 .build/beta-7
 python -B scripts/distribution/image.py v0.1.0-beta.1 7 .build/beta-7/BugDrop.xcarchive .build/image-7
-(cd .build/image-7 && shasum -a 256 -c BugDrop.dmg.sha256)
+(cd .build/image-7 && shasum -a 256 -c BetterScreenshot.dmg.sha256)
 ```
 
 Use fresh directories for every attempt. The rehearsal DMG contains an ad hoc app.
@@ -54,7 +54,7 @@ before writing the portable SHA-256 file. A missing checksum means stop.
 
 ## Hosted workflow
 
-[BugDrop distribution](../.github/workflows/distribution.yml) is inert until the repository
+[Better Screenshot distribution](../.github/workflows/distribution.yml) is inert until the repository
 variable `RELEASE_ENABLED` equals `true`. Activation requires maintainer approval and
 the following GitHub controls. Never test these controls by pushing an unreviewed tag.
 
@@ -86,14 +86,14 @@ It refuses to overwrite existing drafts or releases. Beta tags set the prereleas
 
 For an authorized notarized QA run select **Run workflow** on main. Supply a version
 such as `v0.1.0-beta.1`. Manual dispatch does not create a tag or GitHub release. Download
-the candidate artifact, extract it and decrypt with `gpg --output BugDrop.dmg --decrypt BugDrop.dmg.gpg`
+the candidate artifact, extract it and decrypt with `gpg --output BetterScreenshot.dmg --decrypt BetterScreenshot.dmg.gpg`
 using the handoff secret in the secure prompt. Verify the installed app on a disposable machine.
 
 ## Release checklist
 
 This project borrows the separation of notarized QA, a release preparation PR and
 installed-app acceptance from [Foil](https://github.com/usefoil/foil/blob/main/docs/release-process.md).
-BugDrop generates its own Xcode project, keeps one short summary per tag and stops at a draft.
+Better Screenshot generates its own Xcode project, keeps one short summary per tag and stops at a draft.
 There is no Homebrew or automatic update step.
 
 ### Before the first tag
@@ -104,7 +104,7 @@ There is no Homebrew or automatic update step.
 - [ ] Verify the GitHub rules and environment approvals above. Confirm the eligible release
   SHA is current main, reviewed, merged, and green on both Quality and CodeQL.
 - [ ] Run the offline rehearsal. On a protected main dispatch, inspect the approved notarized
-  QA candidate. Compare `shasum -a 256 BugDrop.dmg` with the signing job summary.
+  QA candidate. Compare `shasum -a 256 BetterScreenshot.dmg` with the signing job summary.
 - [ ] Record the app version and build, SHA, tested machine, Apple submission ID, checksums,
   results and any limitations privately. Use synthetic captures and comments only.
 
@@ -121,14 +121,15 @@ There is no Homebrew or automatic update step.
    Use the helper for increasing versions across the beta and stable channels.
 3. Check that validation is green, inspect the exact workflow and candidate, and approve
    signing. The draft job combines the reviewed summary and GitHub’s generated changes.
-   Check the draft contains only `BugDrop.dmg` and `BugDrop.dmg.sha256`. The job compares
+   Check the title (e.g. `Better Screenshot v0.1.0-beta.1`) and ensure the draft
+   contains only `BetterScreenshot.dmg` and `BetterScreenshot.dmg.sha256`. The job compares
    the uploaded asset sizes and GitHub digests with the signed handoff and checksum.
 4. Download the draft assets as a release operator. Run the installation checks below.
    Publish only after explicit approval. Keep beta releases marked **Pre-release** and
    verify the latest stable download is unchanged. For stable use a separate release
    preparation PR and a new version such as `0.1.0`, then repeat acceptance on that exact DMG.
    After publication verify the downloaded checksum at the
-   [stable URL](https://github.com/bugdrophq/better-mac-screenshot/releases/latest/download/BugDrop.dmg).
+   [stable URL](https://github.com/bugdrophq/better-mac-screenshot/releases/latest/download/BetterScreenshot.dmg).
    This URL is unavailable before the first stable publication.
 
 ### Installation acceptance
@@ -137,10 +138,10 @@ Use a disposable macOS account, VM or spare Mac. Keep the personal inbox and its
 Screen Recording grant untouched. Test a browser download with quarantine intact.
 Test a real Intel Mac before making claims about Intel execution.
 
-- [ ] In the download directory run `shasum -a 256 -c BugDrop.dmg.sha256`,
-  `hdiutil verify BugDrop.dmg`, `xcrun stapler validate BugDrop.dmg` and
-  `spctl -a -vv -t open --context context:primary-signature BugDrop.dmg`.
-- [ ] Mount in Finder. Check the BugDrop artwork, app on the left and Applications on the
+- [ ] In the download directory run `shasum -a 256 -c BetterScreenshot.dmg.sha256`,
+  `hdiutil verify BetterScreenshot.dmg`, `xcrun stapler validate BetterScreenshot.dmg` and
+  `spctl -a -vv -t open --context context:primary-signature BetterScreenshot.dmg`.
+- [ ] Mount in Finder. Check the Better Screenshot artwork, app on the left and Applications on the
   right. Drag the app into Applications. Eject the image. Check the installed app with
   `codesign --verify --deep --strict --all-architectures "/Applications/Better Screenshot.app"`
   and `spctl -a -vv -t execute "/Applications/Better Screenshot.app"`. Expect a notarized Developer ID.

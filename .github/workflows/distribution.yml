@@ -1,4 +1,4 @@
-name: BugDrop distribution
+name: Better Screenshot distribution
 on:
   push:
     tags: ['v*']
@@ -86,12 +86,12 @@ jobs:
       - name: Encrypt for QA or draft handoff
         env:
           HANDOFF_PASSPHRASE: ${{ secrets.HANDOFF_PASSPHRASE }}
-        run: bash scripts/distribution/handoff.sh seal "$RUNNER_TEMP/image" "$RUNNER_TEMP/BugDrop.dmg.gpg"
+        run: bash scripts/distribution/handoff.sh seal "$RUNNER_TEMP/image" "$RUNNER_TEMP/BetterScreenshot.dmg.gpg"
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidate-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/BugDrop.dmg.gpg
+          path: ${{ runner.temp }}/BetterScreenshot.dmg.gpg
           if-no-files-found: error
           retention-days: 1
 
@@ -118,7 +118,7 @@ jobs:
       - name: Recover the signed candidate
         env:
           HANDOFF_PASSPHRASE: ${{ secrets.HANDOFF_PASSPHRASE }}
-        run: bash scripts/distribution/handoff.sh open "$RUNNER_TEMP/verified" "$RUNNER_TEMP/incoming/BugDrop.dmg.gpg"
+        run: bash scripts/distribution/handoff.sh open "$RUNNER_TEMP/verified" "$RUNNER_TEMP/incoming/BetterScreenshot.dmg.gpg"
       - name: Verify handoff and create a draft
         env:
           EXPECTED_DIGEST: ${{ needs.sign.outputs.digest }}

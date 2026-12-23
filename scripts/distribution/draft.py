@@ -5,14 +5,14 @@ import os
 import subprocess
 from pathlib import Path
 
-from archive import require
+from archive import APP_NAME, require
 from gate_release import REPO, gate
-from image import checksum
+from image import IMAGE_NAME, checksum
 from notes import read_notes
 
 
 def create(release, folder, sha, digest):
-    image = folder / "BugDrop.dmg"
+    image = folder / IMAGE_NAME
     line = checksum(image)
     require(line.split()[0] == digest, "Handoff digest mismatch")
     sidecar = image.with_suffix(".dmg.sha256")
@@ -27,9 +27,10 @@ def create(release, folder, sha, digest):
         "gh", "api", "--method", "POST", f"repos/{REPO}/releases/generate-notes",
         "-f", "tag_name=" + release.tag, "-f", "target_commitish=" + sha, "--jq", ".body",
     ], text=True)
-    body = f"BugDrop {release.tag} • build {release.build} • macOS 15+ • Apple Silicon and Intel\n\n{read_notes(release)}\n\n{notes}"
+    title = f"{APP_NAME} {release.tag}"
+    body = f"{title} • build {release.build} • macOS 15+ • Apple Silicon and Intel\n\n{read_notes(release)}\n\n{notes}"
     command = ["gh", "release", "create", release.tag, "--repo", REPO, "--verify-tag", "--draft",
-               "--title", "BugDrop " + release.tag, "--notes-file", "-", "--target", sha]
+               "--title", title, "--notes-file", "-", "--target", sha]
     if release.beta:
         command.append("--prerelease")
     subprocess.run([*command, image, sidecar], input=body, text=True, check=True)

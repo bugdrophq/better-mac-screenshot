@@ -44,7 +44,7 @@ if ! security find-identity -v -p codesigning | grep -Fi " ${DEVELOPER_ID_SHA1} 
 fi
 python3 -B scripts/distribution/image.py "$TAG" "$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/archive/BugDrop.xcarchive" \
     "$RUNNER_TEMP/image" --sign-and-submit
-digest=$(cut -d' ' -f1 "$RUNNER_TEMP/image/BugDrop.dmg.sha256")
+digest=$(cut -d' ' -f1 "$RUNNER_TEMP/image/BetterScreenshot.dmg.sha256")
 [[ "$digest" =~ ^[a-f0-9]{64}$ ]] || exit 1
 echo "digest=$digest" >> "$GITHUB_OUTPUT"
 echo "Verified DMG SHA-256: $digest" >> "$GITHUB_STEP_SUMMARY"
