@@ -20,6 +20,14 @@ Keep test results local. Record the revision, appearance, display scale and whic
 - [ ] Add two numbered pins. Use Return, type, press Escape and move a pin with arrows and Shift–arrow. Check that arrows in text move the caret. Draw a stroke, arrow and rectangle, undo and redo, zoom, resize and reopen. Verify alignment with the same image details.
 - [ ] Preview with and without comments. Check the exported PNG dimensions and the test pasteboard. Ordinary annotations leave the underlying content in the library. Do not use them to hide sensitive data.
 
+## Export comment callouts
+
+- [ ] Open PNG Preview with three notes. Confirm **Include comments** starts off. Enable it and check the Feedback Card title, count, margin notes and corresponding numbered pins.
+- [ ] Edit the title, drag between sides and reorder vertically. Click a note and move it twice using the keyboard. Verify focus, numbering and Reset positions. Check both appearances and a narrow image with long multilingual notes.
+- [ ] Switch styles and turn comments off during rendering. Confirm Copy and Save only use the displayed result. Check cancellation, retry after a failed write, and full-resolution source alignment.
+- [ ] Choose Clean Image in Settings, restart the same QA session and opt in again. Check the header is absent. Override the style in one preview. Reopen and verify Clean Image persists while the temporary title and positions disappear.
+- [ ] Verify a PNG drag omits comment text after a card export. Report images should retain their original size with each note represented once in report text.
+
 ## Assemble and deliver
 
 - [ ] Start a report before capture, stop collecting, then build another from selected shots. Relaunch and check membership. Reorder, review and compare page numbers and comments.
