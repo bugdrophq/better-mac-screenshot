@@ -5,14 +5,25 @@ struct PNGPreview: View {
     let shot: Shot
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
-    @State private var style = FeedbackStyle.card
+    @State private var style = FeedbackPreferences.shared.style
+    @State private var edits = FeedbackEdits()
     @State private var comments = false
     @State private var rendered: AnnotatedPNG?
     @State private var completed: PNGRenderer.Request?
-    private var request: PNGRenderer.Request { comments ? .comments(style, dark: scheme == .dark) : .marksOnly }
+    private var request: PNGRenderer.Request {
+        if let saving { return saving }
+        return comments ? .comments(style, dark: scheme == .dark, edits: edits) : .marksOnly
+    }
     private var result: AnnotatedPNG? { completed == request ? rendered : nil }
+    // Keep the callout focus targets mounted across moves. Only result can be exported.
+    private var display: AnnotatedPNG? {
+        guard comments, case .comments(let previous, let dark, let draft) = completed,
+            previous == style, dark == (scheme == .dark), draft.title == edits.title
+        else { return result }
+        return rendered
+    }
     @State private var problem: String?
-    @State private var saving = false
+    @State private var saving: PNGRenderer.Request?
     @State private var status: String?
     @State private var renderer = PNGRenderer()
 
@@ -23,21 +34,23 @@ struct PNGPreview: View {
                 Spacer()
                 if !shot.commentedPins.isEmpty {
                     if comments {
-                        Picker("Style", selection: $style) {
-                            ForEach(FeedbackStyle.allCases, id: \.self) { option in
-                                Text(option.rawValue).tag(option)
-                            }
-                        }
-                        .labelsHidden().fixedSize()
+                        FeedbackStylePicker(style: $style).labelsHidden()
                     }
                     Toggle("Include comments", isOn: $comments)
                 }
             }
+            if comments { controls }
             ZStack {
-                if let result {
-                    Image(result.image, scale: 1, label: Text("Annotated screenshot"))
+                if let display {
+                    Image(display.image, scale: 1, label: Text("Annotated screenshot"))
                         .resizable()
                         .scaledToFit()
+                        .overlay {
+                            if let layout = display.layout {
+                                FeedbackOverlay(
+                                    layout: layout, pins: shot.commentedPins, edits: $edits, ready: result != nil)
+                            }
+                        }
                 } else if let problem {
                     Text(problem)
                 } else {
@@ -50,7 +63,7 @@ struct PNGPreview: View {
                 Label(problem, systemImage: "exclamationmark.triangle")
             }
             HStack {
-                if let status {
+                if let status, result != nil {
                     Label(status, systemImage: "checkmark")
                 } else if let image = result?.image {
                     Text("\(image.width) × \(image.height) px").foregroundStyle(.secondary)
@@ -64,15 +77,39 @@ struct PNGPreview: View {
             }
         }
         .padding(20)
-        .frame(width: 650, height: 420)
-        .disabled(saving)
-        .interactiveDismissDisabled(saving)
+        .frame(minWidth: 660, idealWidth: 820, minHeight: 460, idealHeight: 550)
+        .disabled(saving != nil)
+        .interactiveDismissDisabled(saving != nil)
         .task(id: request) { [request] in await render(request) }
     }
 
+    private var controls: some View {
+        HStack(spacing: 12) {
+            if style == .card {
+                TextField("Screenshot feedback", text: $edits.title)
+                    .accessibilityLabel("Card title")
+                    .textFieldStyle(.roundedBorder)
+            } else {
+                Spacer()
+            }
+            Picker("Margins", selection: $edits.placement) {
+                ForEach(FeedbackEdits.Placement.allCases, id: \.self) { option in
+                    Text(option.rawValue).tag(option)
+                }
+            }
+            .pickerStyle(.segmented).fixedSize()
+            Button("Reset positions", systemImage: "arrow.counterclockwise") { edits.reset() }
+                .labelStyle(.iconOnly)
+                .help("Reset positions")
+                .disabled(edits.moves.isEmpty && edits.placement == .automatic)
+        }
+    }
+
     private func render(_ key: PNGRenderer.Request) async {
-        rendered = nil
-        completed = nil
+        if display == nil {
+            rendered = nil
+            completed = nil
+        }
         status = nil
         problem = nil
         do {
@@ -82,7 +119,10 @@ struct PNGPreview: View {
             completed = key
             rendered = png
         } catch {
-            if !Task.isCancelled { problem = error.localizedDescription }
+            guard !Task.isCancelled, request == key else { return }
+            completed = nil
+            rendered = nil
+            problem = error.localizedDescription
         }
     }
 
@@ -103,9 +143,9 @@ struct PNGPreview: View {
         guard let result else { return }
         status = nil
         problem = nil
-        saving = true
+        saving = request
         Task {
-            defer { saving = false }
+            defer { saving = nil }
             guard let url = await destination() else { return }
             do {
                 try await result.write(to: url, createParent: FixtureSession.id != nil)

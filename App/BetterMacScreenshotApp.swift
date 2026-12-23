@@ -22,7 +22,12 @@ struct BetterMacScreenshotApp: App {
             Button("Quit \(AppIdentity.name)") { NSApp.terminate(nil) }
         }
         Settings {
-            ShortcutControl().padding(24).frame(minWidth: 360)
+            VStack(alignment: .leading, spacing: 16) {
+                ShortcutControl()
+                Divider()
+                FeedbackStylePicker(style: Bindable(FeedbackPreferences.shared).style)
+            }
+            .padding(24).frame(width: 400)
         }
         .commands {
             CommandGroup(after: .appInfo) {

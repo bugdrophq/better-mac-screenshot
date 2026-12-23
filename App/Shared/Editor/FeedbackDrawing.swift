@@ -59,7 +59,7 @@ extension FeedbackLayout {
         context.fill(CGRect(x: left, y: row.minY + 10 * scale, width: 6 * scale, height: 28 * scale))
         let titleRect = CGRect(x: left + 18 * scale, y: row.minY, width: row.width - 180 * scale, height: row.height)
         FeedbackText.label(
-            "Screenshot feedback", size: 28 * scale, color: ink, rect: titleRect,
+            title, size: 28 * scale, color: ink, rect: titleRect,
             centered: false, in: context)
     }
 

@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 /// The preview, pasteboard and file all use this same flattened, full-resolution result.
 struct AnnotatedPNG: Sendable {
+    let layout: FeedbackLayout?
     let image: CGImage
     let data: Data
 
@@ -23,7 +24,7 @@ struct AnnotatedPNG: Sendable {
 actor PNGRenderer {
     enum Request: Sendable, Equatable {
         case marksOnly
-        case comments(FeedbackStyle, dark: Bool)
+        case comments(FeedbackStyle, dark: Bool, edits: FeedbackEdits = FeedbackEdits())
     }
 
     enum Failure: LocalizedError {
@@ -44,8 +45,8 @@ actor PNGRenderer {
         let pins = shot.commentedPins
         let size = CGSize(width: source.width, height: source.height)
         let layout: FeedbackLayout?
-        if case .comments(let style, let dark) = request, !pins.isEmpty {
-            layout = try FeedbackLayout(image: size, pins: pins, style: style, dark: dark)
+        if case .comments(let style, let dark, let edits) = request, !pins.isEmpty {
+            layout = try FeedbackLayout(image: size, pins: pins, style: style, dark: dark, edits: edits)
         } else {
             layout = nil
         }
@@ -71,7 +72,7 @@ actor PNGRenderer {
         else { throw Failure.encoding }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { throw Failure.encoding }
-        return AnnotatedPNG(image: image, data: try flattened(data as Data))
+        return AnnotatedPNG(layout: layout, image: image, data: try flattened(data as Data))
     }
 
     // ImageIO can emit EXIF even for a newly rendered bitmap. Remove whole ancillary
@@ -163,7 +164,7 @@ actor PNGRenderer {
         context.setFillColor(Ink.white.cgColor)
         context.fillEllipse(in: rect)
         context.setFillColor(layout?.accent ?? Ink.coral.cgColor)
-        let rim = min(radius / 4, 1.5 * (layout?.scale ?? 1))
+        let rim = layout.map { min(radius / 4, 1.5 * $0.scale) } ?? 1.5
         context.fillEllipse(in: rect.insetBy(dx: rim, dy: rim))
         let fontSize = radius * min(1.05, 2.4 / CGFloat(String(number).count))
         let label = text(String(number), size: fontSize, color: layout?.dark == true ? .graphite : .white)
