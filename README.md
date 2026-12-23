@@ -130,10 +130,27 @@ Switch to **Select** (V) to move a stroke or change its style.
 | ⌘E | Preview the annotated PNG |
 | ⌘S | Save editable changes in the inbox |
 
-Choose **Export PNG…** to copy or save a flattened image. The preview uses
-the full source resolution regardless of editor zoom. **Include comments**
-adds a numbered legend below the image and pads very narrow images to fit.
-Export does not save changes to the inbox.
+Choose **Export PNG…** to copy or save a flattened image. Each preview starts
+with comment text off. The PNG keeps the full source resolution regardless of
+editor zoom. Turn on **Include comments** to add numbered callouts in the margins.
+
+- **Feedback Card** adds a title, comment count and tinted frame. Type a title
+  in the preview or keep “Screenshot feedback”.
+- **Clean Image** keeps the callouts and omits the card header and tint.
+- Choose **Settings → Comment style** to change the default from Feedback Card.
+  Changing styles inside the preview applies only to that export.
+
+Use **Auto**, **Left**, **Right** or **Both** to arrange the margins. Drag a
+comment across the center of the image to switch sides. Drag vertically to
+reorder it. You can also click a comment and use the arrow keys. Pin numbers
+stay attached to the original details. Some connector lines disappear when
+space is tight or the lines would cross. **Reset positions** restores automatic
+placement. Check the preview before sharing, especially with long notes.
+
+Closing the preview discards its title and layout adjustments. Export creates
+no new inbox item and leaves the editable screenshot and linked reports alone.
+Shelf and inbox PNG drags still omit comment text. Reports keep their own
+numbered notes alongside the images.
 
 For automated UI checks use the [dedicated offline QA build](QA/README.md).
 It requires a test session on every launch, even after a crash. Use synthetic targets only.

@@ -35,7 +35,10 @@ struct FeedbackWorkflowTests {
         await model.save()
         try annotate(model, region: true)
         let draft = model.draft
-        let png = try await PNGRenderer().render(draft, request: .marksOnly)
+        let renderer = PNGRenderer()
+        let card = try await renderer.render(draft, request: .comments(.card, dark: false))
+        let png = try await renderer.render(draft, request: .marksOnly)
+        #expect(card.image.width > png.image.width)
         await model.save()
         let file = root.appending(path: "Total.png")
         try await png.write(to: file)
@@ -53,6 +56,10 @@ struct FeedbackWorkflowTests {
         await reopened.reviewTask?.value
         let review = try #require(reopened.review)
         #expect(review.pages.map(\.notes) == [["Explain tax"], ["Show delivery date"]])
+        #expect(review.pages[0].png == png.data)
+        let capture = try #require(reopened.snapshot.captures.first { $0.id == draft.id })
+        let transfer = try await reopened.store.dragPNG(capture, files: TransferFiles(parent: root))
+        #expect(try Data(contentsOf: transfer) == png.data)
         let folder = try await reopened.store.export(review, into: root)
         let moved = root.appending(path: "Offline")
         try FileManager.default.moveItem(at: folder, to: moved)
