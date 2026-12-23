@@ -149,8 +149,14 @@ Test a real Intel Mac before making claims about Intel execution.
 - [ ] Verify the exact installed app, bundle ID, team, version, build, default and dark icon
   treatments. Check the first launch, offline practice, Skip, denial, recheck and approval.
   Try window and region capture on a synthetic target, Save, relaunch, shelf and export.
-- [ ] Upgrade a previous signed build in place after saving synthetic screenshots, a report
-  and custom shortcuts. Confirm the inbox, annotations, order and shortcuts survive.
+- [ ] Save synthetic screenshots, a report and custom shortcuts in a previous signed build.
+  Quit it and keep a backup. The first rename leaves two distinct filenames. Move
+  `BugDrop.app` out of Applications before installing `Better Screenshot.app`. Open the
+  new app directly and check the Dock and Spotlight launch the intended copy. Run only
+  one version at a time. Both use `dev.bugdrop.BetterMacScreenshot` and the existing
+  `BetterMacScreenshot` library. Stop if the inbox is unexpectedly empty. Preserve the
+  container and investigate identity and signing before making further changes.
+  Confirm the inbox, annotations, report order, export preferences and shortcuts survive.
   Check actual screen capture after upgrade. Record any reauthorization. A development
   grant is not proof of distribution access. Never reset the daily account's permissions.
 - [ ] Check rollback with a disposable copy of the previous library and last good signed DMG.

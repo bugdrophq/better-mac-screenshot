@@ -3,6 +3,27 @@
 Use the [offline QA build](../QA/README.md) with a fresh session and the local receiver.
 Keep test results local. Record the revision, appearance, display scale and which checks were simulated.
 
+## Upgrade from BugDrop
+
+Use two separate checkouts with their own `scripts/qa build` outputs. Build the earlier
+BugDrop QA and the renamed Better Screenshot QA under the same macOS user. Use one fresh
+UUID throughout. Run each command from the corresponding checkout.
+
+- [ ] Start the old build with `scripts/qa run "$id" --sample-editor`. Add a pin, save,
+  create a report and change the capture shortcut. Disable thumbnails and choose Clean Image.
+  Quit the app.
+- [ ] Run the new build with `scripts/qa run "$id" --welcome`. Expect the inbox directly,
+  one saved item, the same report and pin, and all three changed preferences. Replay Show
+  Welcome and inspect About. Check the product name and smaller byline. Verify the QA
+  suffix in Settings and in simulated access recovery.
+- [ ] With the new QA app still running, try `scripts/qa run "$id"` in the old checkout.
+  Expect a nonzero exit and only the original session. This guard applies to QA builds.
+- [ ] Edit the pin in the new build, save and quit. Relaunch the old QA build with the same
+  UUID and verify the updated pin in its report and the same settings. Quit, then clean
+  just this session with `scripts/qa clean "$id"` in the new checkout.
+
+Check the [signed upgrade](distribution.md#installation-acceptance) separately before rollout.
+
 ## First run
 
 - [ ] Start the QA app with `--welcome` and a new UUID. Restart during Welcome. Verify Skip persists and **Show Welcome** replays it.

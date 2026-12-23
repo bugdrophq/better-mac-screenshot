@@ -24,7 +24,10 @@ actor InboxStore {
     private let directory: URL
     private var container: ModelContainer?
 
-    init(directory: URL = URL.applicationSupportDirectory.appending(path: "BetterMacScreenshot")) {
+    // Existing libraries keep their original location across product renames.
+    static let defaultDirectory = URL.applicationSupportDirectory.appending(path: "BetterMacScreenshot")
+
+    init(directory: URL = InboxStore.defaultDirectory) {
         self.directory = directory
     }
 
