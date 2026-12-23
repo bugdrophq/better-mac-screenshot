@@ -35,7 +35,7 @@ struct FeedbackWorkflowTests {
         await model.save()
         try annotate(model, region: true)
         let draft = model.draft
-        let png = try await PNGRenderer().render(draft, comments: false)
+        let png = try await PNGRenderer().render(draft, request: .marksOnly)
         await model.save()
         let file = root.appending(path: "Total.png")
         try await png.write(to: file)

@@ -16,7 +16,7 @@ struct PNGPreview: View {
             HStack {
                 Text("PNG Preview").font(.title2.bold())
                 Spacer()
-                if shot.pins.contains(where: { !$0.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
+                if !shot.commentedPins.isEmpty {
                     Toggle("Include comments", isOn: $comments)
                         .onChange(of: comments) { result = nil }
                 }
@@ -63,7 +63,7 @@ struct PNGPreview: View {
         status = nil
         problem = nil
         do {
-            let rendered = try await renderer.render(shot, comments: comments)
+            let rendered = try await renderer.render(shot, request: comments ? .legend : .marksOnly)
             try Task.checkCancellation()
             result = rendered
         } catch {

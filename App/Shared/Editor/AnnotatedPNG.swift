@@ -21,6 +21,11 @@ struct AnnotatedPNG: Sendable {
 }
 
 actor PNGRenderer {
+    enum Request: Sendable, Equatable {
+        case marksOnly
+        case legend
+    }
+
     enum Failure: LocalizedError {
         case missingImage, tooLarge, encoding, crowded
 
@@ -34,10 +39,10 @@ actor PNGRenderer {
         }
     }
 
-    func render(_ shot: Shot, comments: Bool) throws -> AnnotatedPNG {
+    func render(_ shot: Shot, request: Request) throws -> AnnotatedPNG {
         guard let source = shot.image else { throw Failure.missingImage }
-        let pins = shot.pins.filter { !$0.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        let legend = Legend(pins: comments ? pins : [], width: source.width)
+        let pins = shot.commentedPins
+        let legend = Legend(pins: request == .legend ? pins : [], width: source.width)
         let width = legend.width
         let height = source.height + legend.height
         guard height > 0, width <= 100_000_000 / height,
@@ -50,13 +55,7 @@ actor PNGRenderer {
 
         try Task.checkCancellation()
         let imageRect = CGRect(x: 0, y: legend.height, width: source.width, height: source.height)
-        context.draw(source, in: imageRect)
-        context.saveGState()
-        context.clip(to: imageRect)
-        context.translateBy(x: 0, y: CGFloat(height))
-        context.scaleBy(x: 1, y: -1)
-        for mark in shot.marks { mark.draw(in: context, scale: 1) }
-        context.restoreGState()
+        draw(source, marks: shot.marks, in: imageRect, context: context)
         try drawPins(pins, in: imageRect, context: context)
         legend.draw(in: context)
         try Task.checkCancellation()
@@ -96,13 +95,23 @@ actor PNGRenderer {
         throw Failure.encoding
     }
 
+    private func draw(_ image: CGImage, marks: [Shot.Mark], in frame: CGRect, context: CGContext) {
+        context.draw(image, in: frame)
+        context.saveGState()
+        context.clip(to: frame)
+        context.translateBy(x: frame.minX, y: frame.maxY)
+        context.scaleBy(x: 1, y: -1)
+        for mark in marks { mark.draw(in: context, scale: 1) }
+        context.restoreGState()
+    }
+
     private func drawPins(_ pins: [Shot.Pin], in frame: CGRect, context: CGContext) throws {
         let radius = min(18, min(frame.width, frame.height) / 2)
         let safe = frame.insetBy(dx: radius, dy: radius)
         var centers: [CGPoint] = []
         for pin in pins {
             try Task.checkCancellation()
-            let target = CGPoint(x: pin.position.x, y: frame.maxY - pin.position.y)
+            let target = CGPoint(x: frame.minX + pin.position.x, y: frame.maxY - pin.position.y)
             let desired = target.clamped(to: safe)
             let center = try placement(near: desired, in: safe, radius: radius, avoiding: centers)
             centers.append(center)

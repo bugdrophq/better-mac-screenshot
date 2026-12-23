@@ -19,7 +19,7 @@ extension ReportReviewTests {
         #expect(!FileManager.default.fileExists(atPath: copy.path))
         await files.finish(url, accepted: true)
         let shot = try await model.store.open(item.id)
-        let rendered = try await PNGRenderer().render(shot, comments: false)
+        let rendered = try await PNGRenderer().render(shot, request: .marksOnly)
         #expect(try Data(contentsOf: url) == rendered.data)
         #expect(url.pathExtension == "png")
         _ = try await model.store.save(shot, editing: true, reportID: nil)
