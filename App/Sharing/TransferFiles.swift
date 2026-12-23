@@ -79,7 +79,7 @@ actor TransferFiles {
 extension InboxStore {
     func dragPNG(_ item: CaptureSummary, files: TransferFiles = .shared) async throws -> URL {
         let shot = try open(item.id)
-        let rendered = try await PNGRenderer().render(shot, comments: false)
+        let rendered = try await PNGRenderer().render(shot, request: .marksOnly)
         // Keep the persistent library identifier out of recipient-facing filenames.
         let url = try await files.stage(rendered.data, filename: "Screenshot-\(UUID().uuidString.prefix(8)).png")
         do {

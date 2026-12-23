@@ -34,6 +34,10 @@ struct Shot: Identifiable, Sendable {
     var pins: [Pin] = []
     var marks: [Mark] = []
 
+    var commentedPins: [Pin] {
+        pins.filter { !$0.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
     static func live(_ image: CGImage, region: Bool) -> Shot {
         Shot(
             crop: CGRect(x: 0, y: 0, width: image.width, height: image.height),

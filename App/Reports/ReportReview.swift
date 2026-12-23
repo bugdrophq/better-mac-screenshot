@@ -69,8 +69,8 @@ extension InboxStore {
             try Task.checkCancellation()
             do {
                 var shot = try open(id)
-                shot.pins.removeAll { $0.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-                let rendered = try await renderer.render(shot, comments: false)
+                shot.pins = shot.commentedPins
+                let rendered = try await renderer.render(shot, request: .marksOnly)
                 pages.append(
                     ReviewedPage(
                         id: id, number: index + 1, png: rendered.data,
