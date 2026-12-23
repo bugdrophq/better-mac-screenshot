@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLE_ID = "dev.bugdrop.BetterMacScreenshot"
-APP_NAME = "BugDrop"
+APP_NAME = "Better Screenshot"
 APP_BUNDLE = f"{APP_NAME}.app"
 ICON_NAME = "BugDrop"
 NUMBER = r"(?:0|[1-9][0-9]*)"

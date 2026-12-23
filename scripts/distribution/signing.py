@@ -1,4 +1,4 @@
-"""Explicit Developer ID signing for the standalone BugDrop app and disk image."""
+"""Explicit Developer ID signing for the standalone Better Screenshot app and disk image."""
 
 import argparse
 import os
@@ -99,7 +99,7 @@ def sign_app(app, release, identity):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(allow_abbrev=False, description="Sign the BugDrop app in a universal archive in place.")
+    parser = argparse.ArgumentParser(allow_abbrev=False, description="Sign the Better Screenshot app in a universal archive in place.")
     parser.add_argument("tag")
     parser.add_argument("build")
     parser.add_argument("archive", type=Path)

@@ -30,7 +30,13 @@ struct BetterMacScreenshotApp: App {
             .padding(24).frame(width: 400)
         }
         .commands {
-            CommandGroup(after: .appInfo) {
+            CommandGroup(replacing: .appInfo) {
+                Button("About \(AppIdentity.name)") {
+                    let byline = NSAttributedString(string: AppIdentity.byline)
+                    NSApp.orderFrontStandardAboutPanel(
+                        options: [.applicationName: AppIdentity.name, .credits: byline])
+                }
+                Divider()
                 Button("Show Welcome") { application.showWelcome() }
                     .disabled(!application.model.canReplayWelcome)
             }

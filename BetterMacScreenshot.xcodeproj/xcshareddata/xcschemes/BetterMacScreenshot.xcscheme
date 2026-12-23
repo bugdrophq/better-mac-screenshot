@@ -17,7 +17,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "22C479F831FACB62B36E7FD3"
-               BuildableName = "BugDrop.app"
+               BuildableName = "Better Screenshot.app"
                BlueprintName = "BetterMacScreenshot"
                ReferencedContainer = "container:BetterMacScreenshot.xcodeproj">
             </BuildableReference>
@@ -34,7 +34,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "22C479F831FACB62B36E7FD3"
-            BuildableName = "BugDrop.app"
+            BuildableName = "Better Screenshot.app"
             BlueprintName = "BetterMacScreenshot"
             ReferencedContainer = "container:BetterMacScreenshot.xcodeproj">
          </BuildableReference>
@@ -70,7 +70,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "22C479F831FACB62B36E7FD3"
-            BuildableName = "BugDrop.app"
+            BuildableName = "Better Screenshot.app"
             BlueprintName = "BetterMacScreenshot"
             ReferencedContainer = "container:BetterMacScreenshot.xcodeproj">
          </BuildableReference>
@@ -87,7 +87,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "22C479F831FACB62B36E7FD3"
-            BuildableName = "BugDrop.app"
+            BuildableName = "Better Screenshot.app"
             BlueprintName = "BetterMacScreenshot"
             ReferencedContainer = "container:BetterMacScreenshot.xcodeproj">
          </BuildableReference>

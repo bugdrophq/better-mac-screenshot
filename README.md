@@ -1,4 +1,4 @@
-# BugDrop
+# Better Screenshot by BugDrop
 
 A native macOS app for collecting screenshots, pinning comments to the details
 that matter, and assembling a QA report with annotated images.
@@ -13,7 +13,7 @@ See the [MVP plan](docs/mvp.md).
 
 ## First run
 
-- **Enable capture** asks macOS for screen recording access. If needed, enable BugDrop in System
+- **Enable capture** asks macOS for screen recording access. If needed, enable Better Screenshot in System
   Settings, return and choose **Check Again**. Reopen the same build if macOS asks. After a previous request,
   **Request Again** is available once on a new launch if the app is missing from Settings.
   **Continue** opens the inbox. Capture starts only when you choose it.
@@ -32,7 +32,7 @@ and the active shelf shortcut. Both shortcuts and thumbnail visibility follow yo
 
 1. Choose **Capture Screenshot** or press **Control–Shift–4 (⌃⇧4)**. Use the keyboard button at
    the bottom of the inbox to change the shortcut. On first use, choose
-   **Request Access** and enable BugDrop in System Settings.
+   **Request Access** and enable Better Screenshot in System Settings.
    If macOS asks you to relaunch, reopen the same build.
 2. Click a window or drag a region on one display. Escape cancels. Add pins
    and notes, arrows, strokes or rectangles, then press **⌘S**. Captures begun
@@ -159,10 +159,15 @@ See the [MVP acceptance checklist](docs/acceptance.md) for end-to-end verificati
 ## Distribution builds
 
 Release keeps the original `dev.bugdrop.BetterMacScreenshot` identifier and inbox path.
-Debug is **BugDrop Dev** with a separate sandbox and permissions. Your earlier Debug inbox
+Debug is **Better Screenshot Dev** with a separate sandbox and permissions. Your earlier Debug inbox
 stays with the original identifier. A new Debug build starts with its own empty inbox.
-Both products build as `BugDrop.app` in separate folders. Keep development builds out of
+Both products build as `Better Screenshot.app` in separate folders. Keep development builds out of
 Applications and quit the other instance before testing shared shortcuts.
+
+**Upgrading from BugDrop** — Quit BugDrop first. Move the old `BugDrop.app` out of
+Applications and keep it for rollback. Install `Better Screenshot.app` and open it
+directly. The two builds share an inbox, so run only one at a time. To roll back,
+quit Better Screenshot before reopening the old app. Leave the app container in place.
 
 The app icon uses the [BugDrop mark](https://bugdrop.dev/icon.svg) with Coral as the
 default and Emerald for the dark icon appearance. Older systems use the default icon.

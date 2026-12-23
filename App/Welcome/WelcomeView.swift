@@ -20,8 +20,12 @@ struct WelcomeView: View {
     private var welcome: some View {
         VStack(spacing: 16) {
             WelcomeArtwork()
-            Text("Welcome to BugDrop").font(.largeTitle.bold())
-                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 2) {
+                Text(AppIdentity.productName).font(.largeTitle.bold())
+                Text(AppIdentity.byline).font(.subheadline).foregroundStyle(model.palette.muted)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             status.foregroundStyle(model.palette.muted)
                 .multilineTextAlignment(.center)
             HStack(spacing: 16) {
