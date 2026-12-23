@@ -1,6 +1,7 @@
 import unittest
+from pathlib import Path
 
-from archive import BUNDLE_ID, Release, check_info
+from archive import BUNDLE_ID, Release, archived_app, check_info
 
 
 class ArchiveTests(unittest.TestCase):
@@ -16,6 +17,10 @@ class ArchiveTests(unittest.TestCase):
         for build in ("0", "01", "-1", "1.0", "", "abc"):
             with self.subTest(build=build), self.assertRaises(ValueError):
                 Release("v1.0.0", build)
+
+    def test_archived_app(self):
+        root = Path("/Local QA/Shipping Build.xcarchive")
+        self.assertEqual(archived_app(root), root / "Products/Applications/BugDrop.app")
 
     def test_shipping_identity(self):
         release = Release("v0.1.0-beta.1", "13")

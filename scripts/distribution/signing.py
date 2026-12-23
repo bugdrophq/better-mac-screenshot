@@ -10,7 +10,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from archive import BUNDLE_ID, Release, require, verify_app
+from archive import BUNDLE_ID, Release, archived_app, require, verify_app
 
 ENTITLEMENTS = {
     "com.apple.security.app-sandbox": True,
@@ -105,5 +105,5 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path)
     parser.add_argument("--sign", required=True, action="store_true")
     args = parser.parse_args()
-    sign_app(args.archive.resolve() / "Products/Applications/BugDrop.app",
+    sign_app(archived_app(args.archive.resolve()),
              Release(args.tag, args.build), Identity.configured())
