@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from archive import BUNDLE_ID, Release, archived_app, check_info
+from archive import Release, archived_app, check_info
 
 
 class ArchiveTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class ArchiveTests(unittest.TestCase):
 
     def test_shipping_identity(self):
         release = Release("v0.1.0-beta.1", "13")
-        info = dict(CFBundleIdentifier=BUNDLE_ID, CFBundleDisplayName="Better Screenshot",
+        info = dict(CFBundleIdentifier="dev.bugdrop.BetterMacScreenshot", CFBundleDisplayName="Better Screenshot",
                     CFBundleExecutable="Better Screenshot",
                     CFBundleVersion="13", CFBundleShortVersionString="0.1.0", CFBundleIconName="BugDrop",
                     LSMinimumSystemVersion="15.0")
