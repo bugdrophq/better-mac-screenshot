@@ -4,8 +4,13 @@ import UniformTypeIdentifiers
 struct PNGPreview: View {
     let shot: Shot
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @State private var style = FeedbackStyle.card
     @State private var comments = false
-    @State private var result: AnnotatedPNG?
+    @State private var rendered: AnnotatedPNG?
+    @State private var completed: PNGRenderer.Request?
+    private var request: PNGRenderer.Request { comments ? .comments(style, dark: scheme == .dark) : .marksOnly }
+    private var result: AnnotatedPNG? { completed == request ? rendered : nil }
     @State private var problem: String?
     @State private var saving = false
     @State private var status: String?
@@ -17,8 +22,15 @@ struct PNGPreview: View {
                 Text("PNG Preview").font(.title2.bold())
                 Spacer()
                 if !shot.commentedPins.isEmpty {
+                    if comments {
+                        Picker("Style", selection: $style) {
+                            ForEach(FeedbackStyle.allCases, id: \.self) { option in
+                                Text(option.rawValue).tag(option)
+                            }
+                        }
+                        .labelsHidden().fixedSize()
+                    }
                     Toggle("Include comments", isOn: $comments)
-                        .onChange(of: comments) { result = nil }
                 }
             }
             ZStack {
@@ -55,17 +67,20 @@ struct PNGPreview: View {
         .frame(width: 650, height: 420)
         .disabled(saving)
         .interactiveDismissDisabled(saving)
-        .task(id: comments) { await render() }
+        .task(id: request) { [request] in await render(request) }
     }
 
-    private func render() async {
-        result = nil
+    private func render(_ key: PNGRenderer.Request) async {
+        rendered = nil
+        completed = nil
         status = nil
         problem = nil
         do {
-            let rendered = try await renderer.render(shot, request: comments ? .legend : .marksOnly)
+            let png = try await renderer.render(shot, request: key)
             try Task.checkCancellation()
-            result = rendered
+            guard request == key else { return }
+            completed = key
+            rendered = png
         } catch {
             if !Task.isCancelled { problem = error.localizedDescription }
         }

@@ -23,7 +23,7 @@ struct AnnotatedPNG: Sendable {
 actor PNGRenderer {
     enum Request: Sendable, Equatable {
         case marksOnly
-        case legend
+        case comments(FeedbackStyle, dark: Bool)
     }
 
     enum Failure: LocalizedError {
@@ -42,9 +42,15 @@ actor PNGRenderer {
     func render(_ shot: Shot, request: Request) throws -> AnnotatedPNG {
         guard let source = shot.image else { throw Failure.missingImage }
         let pins = shot.commentedPins
-        let legend = Legend(pins: request == .legend ? pins : [], width: source.width)
-        let width = legend.width
-        let height = source.height + legend.height
+        let size = CGSize(width: source.width, height: source.height)
+        let layout: FeedbackLayout?
+        if case .comments(let style, let dark) = request, !pins.isEmpty {
+            layout = try FeedbackLayout(image: size, pins: pins, style: style, dark: dark)
+        } else {
+            layout = nil
+        }
+        let width = Int(layout?.canvas.width ?? size.width)
+        let height = Int(layout?.canvas.height ?? size.height)
         guard height > 0, width <= 100_000_000 / height,
             let context = CGContext(
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -54,10 +60,10 @@ actor PNGRenderer {
         else { throw Failure.tooLarge }
 
         try Task.checkCancellation()
-        let imageRect = CGRect(x: 0, y: legend.height, width: source.width, height: source.height)
+        layout?.background(in: context)
+        let imageRect = layout.map { $0.flipped($0.source) } ?? CGRect(origin: .zero, size: size)
         draw(source, marks: shot.marks, in: imageRect, context: context)
-        try drawPins(pins, in: imageRect, context: context)
-        legend.draw(in: context)
+        try drawPins(pins, in: imageRect, layout: layout, context: context)
         try Task.checkCancellation()
         guard let image = context.makeImage() else { throw Failure.encoding }
         let data = NSMutableData()
@@ -105,8 +111,8 @@ actor PNGRenderer {
         context.restoreGState()
     }
 
-    private func drawPins(_ pins: [Shot.Pin], in frame: CGRect, context: CGContext) throws {
-        let radius = min(18, min(frame.width, frame.height) / 2)
+    private func drawPins(_ pins: [Shot.Pin], in frame: CGRect, layout: FeedbackLayout?, context: CGContext) throws {
+        let radius = min(18 * (layout?.scale ?? 1), min(frame.width, frame.height) / 2)
         let safe = frame.insetBy(dx: radius, dy: radius)
         var centers: [CGPoint] = []
         for pin in pins {
@@ -118,13 +124,14 @@ actor PNGRenderer {
             if center != target {
                 context.move(to: center)
                 context.addLine(to: target)
-                context.setStrokeColor(Ink.coral.cgColor)
+                context.setStrokeColor(layout?.accent ?? Ink.coral.cgColor)
                 context.setLineWidth(2)
                 context.strokePath()
             }
         }
+        try layout?.drawComments(pins, centers: centers, in: context)
         for (index, center) in centers.enumerated() {
-            Self.badge(index + 1, at: center, radius: radius, in: context)
+            Self.badge(index + 1, at: center, radius: radius, layout: layout, in: context)
         }
     }
 
@@ -148,15 +155,18 @@ actor PNGRenderer {
         throw Failure.crowded
     }
 
-    private static func badge(_ number: Int, at center: CGPoint, radius: CGFloat, in context: CGContext) {
+    private static func badge(
+        _ number: Int, at center: CGPoint, radius: CGFloat, layout: FeedbackLayout?, in context: CGContext
+    ) {
         context.saveGState()
         let rect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
         context.setFillColor(Ink.white.cgColor)
         context.fillEllipse(in: rect)
-        context.setFillColor(Ink.coral.cgColor)
-        context.fillEllipse(in: rect.insetBy(dx: 1.5, dy: 1.5))
+        context.setFillColor(layout?.accent ?? Ink.coral.cgColor)
+        let rim = min(radius / 4, 1.5 * (layout?.scale ?? 1))
+        context.fillEllipse(in: rect.insetBy(dx: rim, dy: rim))
         let fontSize = radius * min(1.05, 2.4 / CGFloat(String(number).count))
-        let label = text(String(number), size: fontSize, color: .white)
+        let label = text(String(number), size: fontSize, color: layout?.dark == true ? .graphite : .white)
         let line = CTLineCreateWithAttributedString(label)
         let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
         context.textMatrix = .identity
@@ -173,38 +183,4 @@ actor PNGRenderer {
         return NSAttributedString(string: string, attributes: attributes)
     }
 
-    private struct Legend {
-        let width: Int
-        let height: Int
-        let rows: [(CTFramesetter, CGFloat)]
-
-        init(pins: [Shot.Pin], width: Int) {
-            let fullWidth = pins.isEmpty ? width : max(360, width)
-            self.width = fullWidth
-            let limit = CGSize(width: fullWidth - 88, height: 1_000_000)
-            rows = pins.map { pin in
-                let text = PNGRenderer.text(pin.note, size: 21, color: .graphite)
-                let setter = CTFramesetterCreateWithAttributedString(text)
-                let measured = CTFramesetterSuggestFrameSizeWithConstraints(setter, CFRange(), nil, limit, nil)
-                return (setter, max(32, ceil(measured.height) + 6))
-            }
-            height = rows.isEmpty ? 0 : 24 + rows.reduce(0) { $0 + Int($1.1) + 20 }
-        }
-
-        func draw(in context: CGContext) {
-            guard height > 0 else { return }
-            context.setFillColor(CGColor(srgbRed: 1, green: 0.99, blue: 0.97, alpha: 1))
-            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-            var top = CGFloat(height) - 22
-            for (index, row) in rows.enumerated() {
-                PNGRenderer.badge(index + 1, at: CGPoint(x: 34, y: top - 14), radius: 15, in: context)
-                let rect = CGRect(x: 64, y: top - row.1, width: CGFloat(width - 88), height: row.1)
-                let path = CGPath(rect: rect, transform: nil)
-                let frame = CTFramesetterCreateFrame(row.0, CFRange(), path, nil)
-                context.textMatrix = .identity
-                CTFrameDraw(frame, context)
-                top -= row.1 + 20
-            }
-        }
-    }
 }
