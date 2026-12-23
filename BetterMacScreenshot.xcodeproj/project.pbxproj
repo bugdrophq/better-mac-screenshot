@@ -206,7 +206,6 @@
 		3443DB838039CF37DE821A59 /* BugDrop.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = BugDrop.icon; sourceTree = "<group>"; };
 		3444D1613E18A65D6715C61C /* BugDropPlayground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BugDropPlayground.swift; sourceTree = "<group>"; };
 		3445D858D9E3D92017477581 /* FeedbackEdits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackEdits.swift; sourceTree = "<group>"; };
-		3649E045B3152ED91F8A5C50 /* BugDrop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BugDrop.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		394514937870107C67524ED4 /* FeedbackStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackStyle.swift; sourceTree = "<group>"; };
 		402459A39144257DDEFA897C /* ImageTransformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageTransformTests.swift; sourceTree = "<group>"; };
 		40BB82797950B0276AF2FB35 /* PNGTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PNGTests.swift; sourceTree = "<group>"; };
@@ -260,6 +259,7 @@
 		ADAC4D758B8F1A83D21BDECA /* WelcomeHintTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeHintTests.swift; sourceTree = "<group>"; };
 		B08E43C0175B36F4C684B2CD /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
 		B1A0DE2ECE1F25F6DB01D5A3 /* PDFPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFPreview.swift; sourceTree = "<group>"; };
+		B36BE45CB0878FC3F0360016 /* Better Screenshot.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Better Screenshot.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3CFB295EE635C989914E9FB /* DesktopStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopStudy.swift; sourceTree = "<group>"; };
 		B4447059B472B6B3073D2381 /* TravelingHighlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelingHighlight.swift; sourceTree = "<group>"; };
 		B7D19E6144767AC419113D8D /* EditorSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSession.swift; sourceTree = "<group>"; };
@@ -462,8 +462,8 @@
 		C89028A871AA8396E4AA2169 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				B36BE45CB0878FC3F0360016 /* Better Screenshot.app */,
 				228CA9F8313FBB29811F32E7 /* BetterMacScreenshotTests.xctest */,
-				3649E045B3152ED91F8A5C50 /* BugDrop.app */,
 				A4DA7BACE1A3334C4498CFE3 /* BugDropPlayground.app */,
 			);
 			name = Products;
@@ -560,7 +560,7 @@
 			packageProductDependencies = (
 			);
 			productName = BetterMacScreenshot;
-			productReference = 3649E045B3152ED91F8A5C50 /* BugDrop.app */;
+			productReference = B36BE45CB0878FC3F0360016 /* Better Screenshot.app */;
 			productType = "com.apple.product-type.application";
 		};
 		75EE9644413E51142C318F51 /* BetterMacScreenshotTests */ = {
@@ -835,7 +835,7 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
-				INFOPLIST_KEY_CFBundleDisplayName = "BugDrop Dev";
+				INFOPLIST_KEY_CFBundleDisplayName = "Better Screenshot Dev";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -843,7 +843,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.bugdrop.BetterMacScreenshot.Dev;
 				PRODUCT_MODULE_NAME = BetterMacScreenshot;
-				PRODUCT_NAME = BugDrop;
+				PRODUCT_NAME = "Better Screenshot";
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -860,7 +860,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.bugdrop.BetterMacScreenshotTests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BugDrop.app/Contents/MacOS/BugDrop";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Better Screenshot.app/Contents/MacOS/Better Screenshot";
 			};
 			name = Release;
 		};
@@ -956,7 +956,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.bugdrop.BetterMacScreenshotTests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BugDrop.app/Contents/MacOS/BugDrop";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Better Screenshot.app/Contents/MacOS/Better Screenshot";
 			};
 			name = Debug;
 		};
@@ -968,7 +968,7 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
-				INFOPLIST_KEY_CFBundleDisplayName = BugDrop;
+				INFOPLIST_KEY_CFBundleDisplayName = "Better Screenshot";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -976,7 +976,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.bugdrop.BetterMacScreenshot;
 				PRODUCT_MODULE_NAME = BetterMacScreenshot;
-				PRODUCT_NAME = BugDrop;
+				PRODUCT_NAME = "Better Screenshot";
 				SDKROOT = macosx;
 			};
 			name = Release;

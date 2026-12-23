@@ -7,8 +7,8 @@ import Testing
 func developmentIdentity() {
     #if DEBUG
         #expect(Bundle.main.bundleIdentifier == "dev.bugdrop.BetterMacScreenshot.Dev")
-        #expect(AppIdentity.productName == "BugDrop")
-        #expect(AppIdentity.name == "BugDrop Dev")
+        #expect(AppIdentity.productName == "Better Screenshot")
+        #expect(AppIdentity.name == "Better Screenshot Dev")
         #expect(Bundle.main.url(forResource: "BugDrop", withExtension: "icns") != nil)
     #endif
 }

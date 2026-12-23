@@ -142,8 +142,8 @@ Test a real Intel Mac before making claims about Intel execution.
   `spctl -a -vv -t open --context context:primary-signature BugDrop.dmg`.
 - [ ] Mount in Finder. Check the BugDrop artwork, app on the left and Applications on the
   right. Drag the app into Applications. Eject the image. Check the installed app with
-  `codesign --verify --deep --strict --all-architectures /Applications/BugDrop.app`
-  and `spctl -a -vv -t execute /Applications/BugDrop.app`. Expect a notarized Developer ID.
+  `codesign --verify --deep --strict --all-architectures "/Applications/Better Screenshot.app"`
+  and `spctl -a -vv -t execute "/Applications/Better Screenshot.app"`. Expect a notarized Developer ID.
   Test offline first launch separately on a fresh machine before any online ticket check.
 - [ ] Verify the exact installed app, bundle ID, team, version, build, default and dark icon
   treatments. Check the first launch, offline practice, Skip, denial, recheck and approval.

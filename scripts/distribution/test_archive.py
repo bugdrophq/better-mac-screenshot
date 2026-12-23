@@ -20,11 +20,12 @@ class ArchiveTests(unittest.TestCase):
 
     def test_archived_app(self):
         root = Path("/Local QA/Shipping Build.xcarchive")
-        self.assertEqual(archived_app(root), root / "Products/Applications/BugDrop.app")
+        self.assertEqual(archived_app(root), root / "Products/Applications/Better Screenshot.app")
 
     def test_shipping_identity(self):
         release = Release("v0.1.0-beta.1", "13")
-        info = dict(CFBundleIdentifier=BUNDLE_ID, CFBundleDisplayName="BugDrop", CFBundleExecutable="BugDrop",
+        info = dict(CFBundleIdentifier=BUNDLE_ID, CFBundleDisplayName="Better Screenshot",
+                    CFBundleExecutable="Better Screenshot",
                     CFBundleVersion="13", CFBundleShortVersionString="0.1.0", CFBundleIconName="BugDrop",
                     LSMinimumSystemVersion="15.0")
         check_info(info, release)
