@@ -19,14 +19,38 @@ ENTITLEMENTS = {
 
 
 @dataclass(frozen=True)
-class Identity:
+class Certificate:
     team: str
     fingerprint: str
-    keychain: Path
 
     def __post_init__(self):
         require(re.fullmatch("[A-Z0-9]{10}", self.team), "Invalid Apple team")
         require(re.fullmatch("[A-F0-9]{40}", self.fingerprint), "Expected a certificate SHA-1 selector")
+
+    def verify(self, path, *, app):
+        rule = ('anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists '
+                f'and certificate leaf[subject.OU] = "{self.team}" and certificate leaf = H"{self.fingerprint}"')
+        if app:
+            rule += f' and identifier "{BUNDLE_ID}"'
+        subprocess.run(["codesign", "--verify", "--strict", "--all-architectures", "-R=" + rule, path], check=True)
+        for arch in (["arm64", "x86_64"] if app else [None]):
+            cmd = ["codesign", "--display", "--verbose=4"]
+            if arch:
+                cmd += ["--arch", arch]
+            details = subprocess.run([*cmd, path], check=True, capture_output=True, text=True).stderr
+            check_signature(details, self.team, app)
+        with tempfile.TemporaryDirectory() as temp:
+            prefix = Path(temp) / "leaf"
+            subprocess.run(["codesign", "-d", "--extract-certificates=" + str(prefix), path], check=True)
+            check_expiration(prefix.with_name("leaf0"))
+
+
+@dataclass(frozen=True)
+class Identity(Certificate):
+    keychain: Path
+
+    def __post_init__(self):
+        super().__post_init__()
         require(self.keychain.is_absolute(), "An explicit absolute keychain path is required")
 
     @classmethod
@@ -48,23 +72,6 @@ class Identity:
         subprocess.run(["codesign", "--force", "--timestamp", "--keychain", self.keychain,
                         "--sign", self.fingerprint, *options, path], check=True)
         self.verify(path, app=app)
-
-    def verify(self, path, *, app):
-        rule = ('anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists '
-                f'and certificate leaf[subject.OU] = "{self.team}" and certificate leaf = H"{self.fingerprint}"')
-        if app:
-            rule += f' and identifier "{BUNDLE_ID}"'
-        subprocess.run(["codesign", "--verify", "--strict", "--all-architectures", "-R=" + rule, path], check=True)
-        for arch in (["arm64", "x86_64"] if app else [None]):
-            cmd = ["codesign", "--display", "--verbose=4"]
-            if arch:
-                cmd += ["--arch", arch]
-            details = subprocess.run([*cmd, path], check=True, capture_output=True, text=True).stderr
-            check_signature(details, self.team, app)
-        with tempfile.TemporaryDirectory() as temp:
-            prefix = Path(temp) / "leaf"
-            subprocess.run(["codesign", "-d", "--extract-certificates=" + str(prefix), path], check=True)
-            check_expiration(prefix.with_name("leaf0"))
 
 
 def check_signature(details, team, app):
