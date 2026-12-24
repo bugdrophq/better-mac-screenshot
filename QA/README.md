@@ -9,6 +9,16 @@ scripts/qa receiver "$id"
 scripts/qa run "$id" --sample-editor
 ```
 
+Each tool uses the display under the pointer when it opens or reopens. Keep the pointer on the
+same display for both launches to group the windows at the bottom left of the usable area.
+The receiver sits beside the inbox or above it on narrow displays. If neither layout fits,
+the receiver overlaps the side of the inbox to leave the bottom toolbar accessible.
+
+Both tools use Light without changing system preferences.
+For a separate Dark compatibility check, put `--dark` immediately after the UUID on each launch,
+for example `scripts/qa run "$id" --dark --welcome` and `scripts/qa receiver "$id" --dark --reject`.
+The synthetic checkout image itself stays light in either mode.
+
 Check for **Test Inbox · Synthetic only** and **QA · Offline Receiver** before interacting. Never automate the normal app. The fixture-only Debug build has its own sandbox, exits without a UUID and simulates denied recording access. It uses session-specific preferences, pasteboard, inbox, exports and transfer files. A different app may still own the global shortcuts. Quit competing builds only when safe.
 
 Save the sample, quit the test app and run `scripts/qa run "$id"` to reopen the same temporary inbox. Drag a prepared attachment to the receiver. Look for **Drop accepted** followed by **Reopened** and the expected dimensions or page count. Quit the receiver first. Relaunching it with `--reject` exercises refusal.
