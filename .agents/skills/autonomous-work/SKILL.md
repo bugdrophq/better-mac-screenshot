@@ -73,45 +73,11 @@ comments, personal paths, credentials and private configuration.
      -derivedDataPath .build/playground build
    ```
 
-5. For approved hands-on testing, follow the relevant checks below. Reproduce, fix and repeat the
-   failing interaction on the updated build. Recheck nearby behavior and rerun affected automated
-   checks. Distinguish automated, manually observed and untested behavior.
+5. For approved hands-on acceptance, use [$verify](../verify/SKILL.md). Record observations in
+   the handoff checklist. Repeat checks invalidated by changes and rerun affected automated checks.
 6. Use `codex-pr-review-toolkit:review-pull-request` for independent peer review. Start with focused
    reviewers and verify their findings. Skip the standalone `codex review` CLI. If a reviewer or
    other required capability is unavailable, record the gap and continue unaffected work.
-
-## Test the Mac app by hand
-
-Use computer use within the approved test scope. Drive the controls, type, drag and inspect visible
-results. Confirm the active app and target window before input. Keep tests sequential. If a browser
-fixture uses an existing session, reuse one temporary tab and close it afterward.
-
-- **Isolation.** Use dedicated synthetic windows, a temporary export directory and an isolated test
-  inbox. Verify the store destination before writing or deleting. The main app normally opens the
-  user's persistent library. A separate build directory does not isolate it. If isolation is missing,
-  use the in-memory playground or injected test store for applicable checks and record the remaining
-  main-app gap. Never seed, clear or migrate a personal inbox as a test fixture.
-- **Privacy.** Respect limits on observing the screen, capturing pixels and storing evidence.
-  When capture is authorized, restrict it to synthetic targets. Cancel if unrelated content could
-  enter the frame. Avoid personal windows, clipboard contents and system-wide settings changes.
-  Request specific authorization before new permission prompts, resets or disruptive restarts.
-  Preserve unsaved work. Never upload test artifacts without approval.
-- **Capture.** Verify the exact signed build and shortcut owner. Main app and playground have separate
-  grants and compete for the same shortcut. Test the configured chord (default Control–Shift–4)
-  with the inbox in front and another fixture app focused. Observe the selector and cancel with
-  Escape. Registration alone proves only that the chord was reserved. For approved live captures,
-  test a window and a region, the Orbit highlight, cancellation, Save, Discard and return of focus.
-- **Editor.** Pin two known targets and type comments. Try arrows, rectangles and freehand. Exercise
-  selection, undo, keyboard focus and resizing. Check zoom, pan and redo when in scope. Reopen and
-  confirm the annotations still point to the same image pixels. Check narrow windows, light and
-  dark appearance, keyboard access, VoiceOver labels and reduced motion using local fixtures where
-  possible. Record which display scales and multi-display arrangements were actually tested.
-- **Persistence and export.** Exercise retry after save failure, relaunch, date grouping, edits and
-  linked deletion in the disposable library. For report or export work, check ordering, numbering,
-  PNG dimensions, rendered annotations and relative paths after moving the exported folder offline.
-  Confirm only selected items are included. Ordinary marks leave the original pixels intact.
-- **Cleanup.** Remove only test-owned data, restore temporary changes and leave the agreed build
-  running if requested. Keep any unresolved failure reproducible without retaining private content.
 
 ## Advance only within the approved delivery scope
 
