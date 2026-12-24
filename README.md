@@ -1,32 +1,63 @@
 # Better Screenshot by BugDrop
 
-A native macOS app for collecting screenshots, pinning comments to the details
-that matter, and assembling a QA report with annotated images.
+Capture a window, pin a comment to the problem and keep testing. Send one
+annotated PNG or turn a set of screenshots into an ordered QA report.
 
-**Status** — M1 has window and region capture, editable annotations, a local
-inbox and report drafts. M2 adds interactive editing and single-image PNG export.
-M3 adds ordered assembly, review and offline Markdown export. M4 adds
-display-aware editor placement, freehand improvements, cancellable review and
-draft deletion. M5 adds the shelf, drag-out PNGs, PDF preview and optional save thumbnails.
-M6 improves capture recovery, sharing and keyboard access. M7 adds a skippable welcome and offline practice.
-See the [MVP plan](docs/mvp.md).
+**macOS 15 or later** · [Beta notes](docs/releases/v0.1.0-beta.3.md) ·
+[Send feedback](#send-feedback) · [Build from source](#run-locally)
+
+## Install the beta
+
+Upgrading from the **BugDrop** beta? Quit BugDrop first, back up your library
+and move `BugDrop.app` out of Applications. Keep the old app for rollback.
+Both versions use the same inbox. Run only one at a time and leave the app
+container in place. If the inbox looks empty, quit and check which copy you opened.
+
+1. Check [Releases](https://github.com/bugdrophq/better-mac-screenshot/releases)
+   for **v0.1.0-beta.3**. Once published, download `BetterScreenshot.dmg` under
+   **Assets**. To verify it, download `BetterScreenshot.dmg.sha256` to the same
+   folder and run `shasum -a 256 -c BetterScreenshot.dmg.sha256` there.
+   If verification fails, stop and download both files again.
+2. Open the disk image in Finder. Drag **Better Screenshot** into
+   **Applications**, or copy and paste it there in Finder.
+3. Eject the disk image and open **Better Screenshot** from **Applications**.
+   Use that installed copy each time you grant access or reopen the app.
 
 ## First run
 
-- **Enable capture** asks macOS for screen recording access. If needed, enable Better Screenshot in System
-  Settings, return and choose **Check Again**. Reopen the same build if macOS asks. After a previous request,
-  **Request Again** is available once on a new launch if the app is missing from Settings.
-  **Continue** opens the inbox. Capture starts only when you choose it.
-- **Try a sample** works without recording permission. Select the checkout, place a pin and leave a comment.
-  Choose **Save sample** and **Try the shelf**. Drag into the practice draft or choose **Attach screenshot**.
-  The sample stays in memory until you finish practice or quit. It never joins the inbox or a collecting report.
-- **Skip for now** opens the inbox and dismisses the tour and tips. Choose **Show Welcome** in the app or
-  menu bar menu to revisit it while the inbox is idle. Installations with an existing inbox or earlier app
-  preferences go straight to their library.
+- **Try a sample** works without recording permission. Select the checkout,
+  place a pin and leave a comment. Choose **Save sample** and **Try the shelf**.
+  Drag into the practice draft or choose **Attach screenshot**. The sample
+  stays in memory until you finish practice or quit.
+- **Enable capture** asks macOS for permission to take screenshots. If needed,
+  turn on Better Screenshot in **System Settings → Privacy & Security →
+  [Screen & System Audio Recording](https://support.apple.com/guide/mac-help/mchld6aa7d23/mac)**.
+  Return and choose **Check Again** or reopen the installed app if macOS asks.
+  Choose **Continue** to open the inbox.
+- **Skip for now** opens the inbox without the tour or tips. Choose **Show
+  Welcome** from the app or menu bar menu to revisit it when the inbox is idle.
+  Existing users go straight to their library.
 
-New users who continue see the active capture shortcut and a dismissible hint in the first editor.
-Placing a pin in a saved sample also retires that hint. The first after-save thumbnail introduces dragging
-and the active shelf shortcut. Both shortcuts and thumbnail visibility follow your settings.
+If the permission prompt repeats, quit all copies, eject the disk image and
+reopen the app from Applications. If the app is missing from Settings after
+a previous request, **Request Again** is available once on a new launch.
+
+## Privacy and beta limits
+
+- Screenshots and comments stay in the local inbox on your Mac. Better Screenshot
+  takes still images and records no audio. It does not upload your library.
+  Check the destination before you copy, drag or export a file.
+- **Annotations do not redact pixels.** The inbox keeps the original image.
+  Exclude sensitive information from the capture and inspect the export before sharing.
+- Keep a region on one display. The universal build includes Apple silicon and
+  Intel code. We have tested on Apple silicon only.
+
+## Send feedback
+
+[Open a GitHub issue](https://github.com/bugdrophq/better-mac-screenshot/issues/new)
+with your app version, macOS version, Mac chip, steps to reproduce, expected
+result and what happened. Issues are public. Use a sample or a mock screen
+and leave out personal data, private screenshots and credentials.
 
 ## Try the inbox
 
@@ -47,7 +78,7 @@ and the active shelf shortcut. Both shortcuts and thumbnail visibility follow yo
 Saved screenshots and notes stay in the app's sandbox under Application
 Support/BetterMacScreenshot. Reports reference the same captures. Edits apply
 to every linked draft. Deleting a capture removes it from all drafts.
-**Annotations do not redact pixels.** The saved PNG retains the original image.
+Exported copies are independent of later edits and deletions.
 
 ## Share from the shelf
 
@@ -132,7 +163,8 @@ Switch to **Select** (V) to move a stroke or change its style.
 
 Choose **Export PNG…** to copy or save a flattened image. Each preview starts
 with comment text off. The PNG keeps the full source resolution regardless of
-editor zoom. Turn on **Include comments** to add numbered callouts in the margins.
+editor zoom. If a pin has text, turn on **Include comments** to add numbered
+callouts in the margins.
 
 - **Feedback Card** adds a title, comment count and tinted frame. Type a title
   in the preview or keep “Screenshot feedback”.
@@ -163,11 +195,6 @@ Debug is **Better Screenshot Dev** with a separate sandbox and permissions. Your
 stays with the original identifier. A new Debug build starts with its own empty inbox.
 Both products build as `Better Screenshot.app` in separate folders. Keep development builds out of
 Applications and quit the other instance before testing shared shortcuts.
-
-**Upgrading from BugDrop** — Quit BugDrop first. Move the old `BugDrop.app` out of
-Applications and keep it for rollback. Install `Better Screenshot.app` and open it
-directly. The two builds share an inbox, so run only one at a time. To roll back,
-quit Better Screenshot before reopening the old app. Leave the app container in place.
 
 The app icon uses the [BugDrop mark](https://bugdrop.dev/icon.svg) with Coral as the
 default and Emerald for the dark icon appearance. Older systems use the default icon.
@@ -222,8 +249,8 @@ Pre-commit checks staged whitespace, formatting and lint. Pre-push runs
 `make check` on each distinct outgoing commit tip in a temporary directory.
 GitHub Actions repeats the checks for pull requests and pushes to main.
 
-See [Contributing](CONTRIBUTING.md) for SwiftUI conventions, limits, and
-how to investigate unused code.
+See the [MVP plan](docs/mvp.md) for product scope and [Contributing](CONTRIBUTING.md)
+for SwiftUI conventions, limits and how to investigate unused code.
 
 ## Release operators
 
