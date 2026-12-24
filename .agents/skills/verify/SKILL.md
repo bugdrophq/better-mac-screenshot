@@ -10,6 +10,19 @@ Choose the affected journey, its strongest realistic failure and nearby behavior
 exact revision, local changes, build and authorized interactions before starting. Reuse
 existing automated results for that revision. Leave general CI checks to the delivery workflow.
 
+## Set up the desktop
+
+Use **Light mode** for testing, screenshots, demos and visual assets. Verify both the window
+chrome and the fixture content before visual work. A light sample alone cannot confirm the
+app's appearance. Use temporary app or fixture settings and leave macOS settings unchanged.
+Run required Dark mode compatibility checks separately and restore Light mode afterward.
+
+Place every window you open at the **bottom left** of the display's usable area, clear of
+the Dock. Set its position before showing it when possible. Otherwise move it immediately
+after opening, before interacting. Repeat for the receiver, additional windows and relaunches.
+Keep windows compact and fully visible without covering the user's work. Never rearrange
+the user's windows. If a window cannot be placed safely, pause that interaction and report it.
+
 ## Isolate the session
 
 Follow the [offline QA instructions](../../../QA/README.md). When authorized, use
@@ -61,8 +74,8 @@ files independently of success messages.
   with the accepting receiver and verify delayed reopening and page count. Move the exported
   folder and open every relative image link offline. Confirm only selected shots appear.
 
-For UI changes, check narrow windows, light and dark appearance, keyboard access, VoiceOver
-labels and reduced motion with local fixtures where possible. Record actual display scales
+For UI changes, check narrow windows, keyboard access, VoiceOver labels and reduced motion
+with local fixtures where possible. Record the observed appearance, display scales
 and arrangements. Reuse existing regression coverage for failures unsafe to induce through
 the UI. Distinguish automated assertions from observed interactions.
 
