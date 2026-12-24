@@ -46,9 +46,7 @@ struct InboxView: View {
             if model.welcome?.offers(.capture) == true { model.live.access.refresh() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if model.welcome?.showing == true || model.showAccess || model.welcome?.offers(.capture) == true {
-                model.live.access.refresh()
-            }
+            model.refreshAccessOnActivation()
         }
         .onChange(of: model.preventsCapture) {
             if model.preventsCapture && !model.sharing { model.shelf.hide() }

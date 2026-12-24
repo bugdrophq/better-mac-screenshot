@@ -10,6 +10,10 @@ final class LiveSession: NSObject {
     #if FIXTURE_ONLY
         let access = ScreenAccess(
             preflight: { CommandLine.arguments.contains("--sample-capture") }, request: { false })
+    #elseif DEBUG
+        // Unit tests exercise the permission boundary without a key window or desktop access.
+        var access = ScreenAccess()
+        var testSelection: (() -> Void)?
     #else
         let access = ScreenAccess()
     #endif
@@ -96,9 +100,22 @@ final class LiveSession: NSObject {
 
     // Capture actions only check access. The Live view has a separate permission button.
     func begin(_ model: CaptureModel) {
-        guard !busy, !model.preventsCapture, let host = NSApp.keyWindow else { return }
+        guard !busy, !model.preventsCapture else { return }
+        let host = NSApp.keyWindow
+        #if DEBUG && !FIXTURE_ONLY
+            guard host != nil || testSelection != nil else { return }
+        #else
+            guard host != nil else { return }
+        #endif
         message = nil
         guard access.refresh() else { return }
+        #if DEBUG && !FIXTURE_ONLY
+            if let testSelection {
+                testSelection()
+                return
+            }
+        #endif
+        guard let host else { return }
         guard NSApp.isActive else {
             message = "Return to the app and select again."
             return

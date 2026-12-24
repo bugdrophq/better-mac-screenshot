@@ -54,3 +54,52 @@ struct WelcomeAccessTests {
         #expect(!access.requested && access.granted)
     }
 }
+
+#if DEBUG && !FIXTURE_ONLY
+    extension WelcomeStateTests {
+        @Test("Recovering permission never replays a blocked capture", arguments: [true, false])
+        func explicitCaptureAfterRecovery(fromWelcome: Bool) async throws {
+            defer { clean() }
+            let preferences = try defaults()
+            var requests = 0
+            var granted = false
+            var selections = 0
+            let inbox = InboxModel(store: InboxStore(directory: directory))
+            let welcome = WelcomeState(preferences: preferences)
+            inbox.welcome = welcome
+            let access = ScreenAccess(
+                preflight: { granted },
+                request: {
+                    requests += 1
+                    return false
+                })
+            inbox.live.access = access
+            inbox.live.testSelection = { selections += 1 }
+            access.rememberRequests(in: preferences)
+            await inbox.load()
+            try #require(welcome.showing)
+            if !fromWelcome {
+                welcome.finish(skipping: true)
+                inbox.capture()
+                #expect(inbox.showAccess && requests == 0)
+            }
+            #expect(!access.requestAccess())
+            inbox.refreshAccessOnActivation()
+            #expect(!access.granted && selections == 0)
+            granted = true
+            inbox.refreshAccessOnActivation()
+            try #require(access.granted)
+            if fromWelcome {
+                inbox.capture()
+                #expect(welcome.showing && selections == 0)
+                welcome.finish(skipping: false)
+            }
+            inbox.refreshAccessOnActivation()
+            #expect(!inbox.live.busy && !inbox.editing && selections == 0)
+            #expect(inbox.snapshot.captures.isEmpty)
+            inbox.capture()
+            #expect(selections == 1 && requests == 1)
+            #expect(!FileManager.default.fileExists(atPath: directory.path))
+        }
+    }
+#endif
