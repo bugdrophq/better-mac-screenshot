@@ -12,14 +12,16 @@ final class Receiver: NSView {
         self.fixture = fixture
         super.init(frame: frame)
         registerForDraggedTypes([.fileURL])
-        result.frame = bounds.insetBy(dx: 16, dy: 55)
+        result.frame = CGRect(x: 10, y: 44, width: bounds.width - 20, height: bounds.height - 48)
+        result.autoresizingMask = [.width, .height]
         result.maximumNumberOfLines = 4
         result.alignment = .center
         result.font = .systemFont(ofSize: 16)
         if reject { result.stringValue = "Rejecting drops" }
         addSubview(result)
         let input = NSTextField(string: "Synthetic checkout")
-        input.frame = CGRect(x: 16, y: 16, width: frame.width - 32, height: 28)
+        input.frame = CGRect(x: 12, y: 10, width: frame.width - 24, height: 28)
+        input.autoresizingMask = [.width]
         addSubview(input)
     }
 
@@ -78,17 +80,40 @@ final class Receiver: NSView {
     }
 }
 
-guard let argument = CommandLine.arguments.dropFirst().first, let fixture = UUID(uuidString: argument)
-else { exit(EXIT_FAILURE) }
-let app = NSApplication.shared
-app.setActivationPolicy(.regular)
-guard let frame = NSScreen.main?.visibleFrame else { exit(EXIT_FAILURE) }
-let bounds = CGRect(x: frame.maxX - 325, y: frame.midY + 10, width: 310, height: 200)
-let window = NSWindow(contentRect: bounds, styleMask: [.titled, .closable], backing: .buffered, defer: false)
-window.title = "QA · Offline Receiver"
-window.isRestorable = false
-window.level = .floating
-window.contentView = Receiver(frame: CGRect(origin: .zero, size: bounds.size), fixture: fixture)
-window.makeKeyAndOrderFront(nil)
-app.activate()
-app.run()
+@main
+@MainActor
+final class ReceiverApplication: NSObject, NSApplicationDelegate {
+    private let window = NSWindow(
+        contentRect: CGRect(x: 0, y: 0, width: 284, height: 150),
+        styleMask: [.titled, .closable], backing: .buffered, defer: false)
+
+    static func main() {
+        guard let argument = CommandLine.arguments.dropFirst().first, let fixture = UUID(uuidString: argument)
+        else { exit(EXIT_FAILURE) }
+        let app = NSApplication.shared
+        app.setActivationPolicy(.regular)
+        FixtureWindows.configureAppearance()
+        let delegate = ReceiverApplication()
+        app.delegate = delegate
+        let window = delegate.window
+        window.title = "QA · Offline Receiver"
+        window.isRestorable = false
+        window.isReleasedWhenClosed = false
+        window.level = .floating
+        delegate.place()
+        window.contentView = Receiver(frame: window.contentLayoutRect, fixture: fixture)
+        window.makeKeyAndOrderFront(nil)
+        app.activate()
+        withExtendedLifetime(delegate) { app.run() }
+    }
+
+    private func place() {
+        FixtureWindows.place(window, at: \.receiver)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !window.isVisible { place() }
+        window.makeKeyAndOrderFront(nil)
+        return false
+    }
+}

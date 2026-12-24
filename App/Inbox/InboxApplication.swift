@@ -41,6 +41,9 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         }
         Task { await TransferFiles.shared.resumeCleanup() }
         NSApp.setActivationPolicy(.regular)
+        #if FIXTURE_ONLY
+            FixtureWindows.configureAppearance()
+        #endif
         let host = NSHostingView(rootView: InboxView(model: model))
         host.sizingOptions = []
         let window = NSWindow(
@@ -54,7 +57,9 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         window.isReleasedWhenClosed = false
         window.isRestorable = false
         window.delegate = self
-        window.center()
+        #if !FIXTURE_ONLY
+            window.center()
+        #endif
         if FixtureSession.id == nil { window.setFrameAutosaveName("Screenshot Inbox") }
         self.window = window
         model.shelf.host = window
@@ -99,6 +104,11 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
 
     func show() {
         guard let window, !model.live.busy else { return }
+        #if FIXTURE_ONLY
+            if !window.isVisible || window.isMiniaturized || NSApp.isHidden {
+                FixtureWindows.place(window, at: \.inbox)
+            }
+        #endif
         if NSApp.isHidden { NSApp.unhide(nil) }
         if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate()

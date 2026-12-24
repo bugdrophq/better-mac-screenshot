@@ -20,6 +20,7 @@ launch() {
         echo "Quit the previous QA instance first." >&2
         exit 1
     fi
+    if [[ "$dark" == 1 ]]; then set -- "$@" --dark; fi
     open -n "$bundle" --args "$@"
     # Launch Services can accept a request even if the app rejects its session.
     for attempt in {1..25}; do
@@ -41,7 +42,8 @@ case "${1:-}" in
         verify
         mkdir -p "$receiver/Contents/MacOS"
         cp QA/Info.plist "$receiver/Contents/Info.plist"
-        xcrun swiftc -swift-version 6 QA/Receiver.swift -o "$receiver/Contents/MacOS/OfflineReceiver"
+        xcrun swiftc -swift-version 6 -D FIXTURE_ONLY QA/Receiver.swift App/Inbox/FixtureWindows.swift \
+            -o "$receiver/Contents/MacOS/OfflineReceiver"
         codesign --force --sign - "$receiver"
         ;;
     run|clean|receiver)
@@ -51,14 +53,20 @@ case "${1:-}" in
         shift
         [[ "$id" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] || exit 2
         verify
+        dark=0
+        if [[ "$action" != clean && "${1:-}" == --dark ]]; then dark=1; shift; fi
         case "$action" in
             run)
                 [[ $# == 0 || ( $# == 1 && ( "$1" == --sample-editor || "$1" == --sample-capture || "$1" == --welcome ) ) ||
                     ( $# == 2 && "$1" == --welcome && "$2" == --sample-capture ) ]] || exit 2
                 launch "$app" "$executable" --fixture-inbox "$id" "$@" ;;
-            clean) "$executable" --fixture-inbox "$id" --clear-fixture ;;
-            receiver) launch "$receiver" "$receiver/Contents/MacOS/OfflineReceiver" "$id" "$@" ;;
+            clean)
+                [[ $# == 0 ]] || exit 2
+                "$executable" --fixture-inbox "$id" --clear-fixture ;;
+            receiver)
+                [[ $# == 0 || ( $# == 1 && "$1" == --reject ) ]] || exit 2
+                launch "$receiver" "$receiver/Contents/MacOS/OfflineReceiver" "$id" "$@" ;;
         esac
         ;;
-    *) echo 'Usage: scripts/qa build | run UUID [--sample-editor|[--welcome] [--sample-capture]] | receiver UUID [--reject] | clean UUID' >&2; exit 2 ;;
+    *) echo 'Usage: scripts/qa build | run UUID [--dark] [--sample-editor|[--welcome] [--sample-capture]] | receiver UUID [--dark] [--reject] | clean UUID' >&2; exit 2 ;;
 esac
