@@ -24,11 +24,15 @@ jobs:
           persist-credentials: false
       - name: Show toolchain
         run: |
-          xcodebuild -version
-          xcrun swift --version
+          python3 -B scripts/quality.py xcode xcodebuild -version
+          python3 -B scripts/quality.py swift xcrun swift --version
       - name: Install pinned tools
-        run: make tools
+        run: python3 -B scripts/quality.py tools make tools
       - name: Check formatting, lint, tests, Release build and unused code
-        run: make check
+        run: make check QUALITY_TIMING=1
       - name: Verify the checked-in Xcode project
-        run: git diff --exit-code -- BetterMacScreenshot.xcodeproj
+        run: python3 -B scripts/quality.py drift git diff --exit-code -- BetterMacScreenshot.xcodeproj
+      - name: Summarize Quality phases
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python3 -B scripts/quality.py summary
