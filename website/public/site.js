@@ -47,7 +47,12 @@ function select(next, automatic = false) {
   $("#caption").textContent = caption;
   if ($(".gallery")) {
     $("#mt").textContent = current + 1 + " / " + choices.length + " · " + name;
-    $(".cardlink").hidden = key !== "card";
+    // Keep keyboard focus inside the gallery when the sidebar button disappears.
+    const toggle = $(".cardlink");
+    if (key !== "card" && document.activeElement === toggle) {
+      $("#size").focus({ preventScroll: true });
+    }
+    toggle.hidden = key !== "card";
     showDetail(false);
   }
   syncPlayback();

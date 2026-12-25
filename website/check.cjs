@@ -76,9 +76,16 @@ async function verify(browser) {
         ),
       );
       if (key === "card") {
-        await page.click(".cardlink");
+        await page.focus(".cardlink");
+        await page.keyboard.press("Enter");
         await page.locator(".gallery .sidebar").evaluate((i) => i.decode());
-        await page.click(".cardlink");
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await page.locator("dialog :focus").count(), 1);
+        await page.keyboard.press("ArrowRight");
+        await page.locator(".gallery .report").waitFor();
+        await page.keyboard.press("ArrowLeft");
+        await page.keyboard.press("ArrowLeft");
+        await page.locator(".gallery .card").waitFor();
       }
       await page.click("#size");
       assert.equal(await page.locator(".detail.big").count(), 1);
