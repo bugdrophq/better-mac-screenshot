@@ -33,8 +33,8 @@ html:not(.ready) :is(.enhanced, .controlbar) {
   display: none !important;
 }
 html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 80px;
+  --header-height: 73px;
+  scroll-padding-top: var(--header-height);
 }
 button,
 a {
@@ -102,7 +102,7 @@ footer .wrap,
   align-items: center;
 }
 nav {
-  height: 72px;
+  height: calc(var(--header-height) - 1px);
   justify-content: space-between;
 }
 .brand {
@@ -140,7 +140,11 @@ footer button:hover {
 }
 section {
   border-bottom: 1px solid var(--rule);
-  padding: clamp(66px, 7vw, 110px) 0;
+  min-height: calc(100vh - var(--header-height));
+  min-height: calc(100dvh - var(--header-height));
+  display: flex;
+  align-items: center;
+  padding-block: clamp(24px, 6vh - 18px, 66px);
 }
 h1,
 h2,
@@ -186,12 +190,6 @@ p {
 }
 .grid > * {
   min-width: 0;
-}
-#top {
-  min-height: clamp(600px, calc(100svh - 73px), 820px);
-  display: grid;
-  align-items: center;
-  padding-block: clamp(52px, 6vw, 92px);
 }
 .inline {
   gap: 16px 24px;
@@ -323,7 +321,6 @@ p {
 #download {
   text-align: center;
   background: linear-gradient(#fff4eb, #ffe2d5);
-  padding-block: 80px;
 }
 #download .appicon {
   display: grid;
@@ -449,15 +446,11 @@ dialog p {
   .wrap {
     width: min(92%, 660px);
   }
-  nav {
-    height: 60px;
+  html {
+    --header-height: 61px;
   }
   .links a:not(.beta) {
     display: none;
-  }
-  #top {
-    min-height: 0;
-    padding-block: 46px;
   }
   .lead {
     max-width: 53ch;
@@ -468,9 +461,8 @@ dialog p {
     font-size: clamp(43px, 8.6vw, 62px);
     max-width: 17ch;
   }
-  section,
-  #download {
-    padding: 55px 0;
+  section {
+    padding-block: 20px;
   }
   .brand {
     font-size: 22px;
@@ -567,14 +559,40 @@ dialog p {
     width: 92%;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  [hidden],
-  html:not(.ready) :is(.enhanced, .controlbar) {
-    display: none !important;
-  }
+/* Use native scrolling so trackpads, keyboard navigation and zoom still work. */
+@media (prefers-reduced-motion: no-preference) {
   html {
-    scroll-behavior: auto;
+    scroll-behavior: smooth;
+    scroll-snap-type: y proximity;
   }
+  section {
+    scroll-snap-align: start;
+  }
+  footer {
+    scroll-snap-align: end;
+  }
+  @media (max-width: 767px) and (min-height: 650px) and (orientation: portrait) {
+    html {
+      scroll-snap-type: y mandatory;
+    }
+    section {
+      scroll-snap-stop: always;
+    }
+  }
+  section.entering > .wrap > * {
+    animation: enter 560ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+  }
+  section.entering > .wrap > :last-child {
+    animation-delay: 65ms;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0.45;
+    transform: translateY(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
@@ -601,7 +619,6 @@ dialog p {
 /* Feature tour */
 .visual {
   --track: 5s;
-  scroll-margin-top: 8px;
 }
 .steps {
   display: grid;
@@ -725,9 +742,6 @@ dialog:has(.gallery) h2 {
   }
 }
 @media (max-width: 840px) {
-  #top {
-    min-height: 0;
-  }
   .steps button {
     font-size: 15px;
   }
@@ -740,12 +754,6 @@ dialog:has(.gallery) h2 {
   }
 }
 @media (max-width: 610px) {
-  #top {
-    padding-block: 32px 40px;
-  }
-  #top .grid {
-    gap: 23px;
-  }
   .steps button {
     font-size: clamp(11px, 3.22vw, 14px);
     padding: 6px 0 9px;
@@ -803,9 +811,6 @@ dialog:has(.gallery) h2 {
   }
   .under {
     min-height: 57px;
-  }
-  #features {
-    scroll-margin-top: 4px;
   }
   #top .grid {
     gap: 18px;
@@ -1204,5 +1209,111 @@ footer a:focus-visible {
   }
   footer .brand {
     font-size: 18px;
+  }
+}
+
+/* Leave the screenshots at their natural proportions when space is tight. */
+@media (min-width: 841px) {
+  #features {
+    justify-self: center;
+    width: min(100%, max(440px, 80dvh));
+  }
+}
+@media (min-width: 611px) and (max-width: 840px) {
+  #features {
+    width: min(100%, max(440px, 49dvh));
+    justify-self: center;
+  }
+}
+@media (max-width: 610px) and (max-height: 875px) {
+  #top {
+    padding-block: 14px;
+  }
+  #top .lead {
+    margin-top: 10px;
+    line-height: 1.4;
+  }
+  #top .inline {
+    margin-top: 12px;
+  }
+  #top .badges {
+    margin-top: 8px;
+  }
+  #top .grid {
+    gap: 14px;
+  }
+  #hero-scene {
+    --preview-height: max(184px, min(100dvh - 474px, 28dvh));
+    width: 100%;
+    max-height: var(--preview-height);
+  }
+  #hero-scene .papers {
+    max-width: calc(var(--preview-height) * 1.3);
+  }
+}
+
+/* Short phone viewports, including Safari with the browser bars expanded. */
+@media (max-width: 610px) and (max-height: 799px) {
+  section,
+  #top {
+    padding-block: 12px;
+  }
+  #top h1 {
+    font-size: min(8.35vw, 36px);
+  }
+  #top .lead,
+  #demo .lead,
+  #download .lead {
+    font-size: 15px;
+    line-height: 1.38;
+    margin-top: 10px;
+  }
+  #top .badges,
+  #download .appicon {
+    display: none;
+  }
+  #top .grid {
+    gap: 10px;
+  }
+  #top .inline {
+    margin-top: 10px;
+  }
+  #features .under {
+    min-height: 48px;
+    padding-top: 3px;
+  }
+  #demo h2,
+  #download h2 {
+    font-size: clamp(30px, 7.8vw, 35px);
+  }
+  #download .wrap,
+  #demo .wrap {
+    gap: 18px;
+  }
+  #demo .inline {
+    gap: 2px 12px;
+    margin-top: 14px;
+  }
+  #demo p {
+    margin-top: 10px;
+  }
+  #download p {
+    margin-bottom: 14px;
+  }
+  #handoff .sample {
+    aspect-ratio: 1.7;
+  }
+  #handoff .papers img {
+    width: 35%;
+    top: 10%;
+  }
+  #handoff .papers img:first-child {
+    left: 16%;
+  }
+  #handoff .papers img:nth-child(2) {
+    right: 16%;
+  }
+  #example .codebox {
+    min-height: 58.83cqw;
   }
 }
