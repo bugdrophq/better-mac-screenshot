@@ -1,0 +1,45 @@
+# Better Screenshot landing page
+
+Serve `website/public/` as static files. No build, app credentials, analytics or external scripts are required.
+The canonical URL and social metadata use `https://better-screenshot.bugdrop.dev/`.
+Adding these files does not configure DNS, hosting or release distribution.
+
+## Preview and check
+
+From `website/`, run this loopback-only preview.
+
+```sh
+python3 -m http.server 49507 --bind 127.0.0.1 --directory public
+```
+
+Visit [the local site](http://127.0.0.1:49507/). In a second terminal with Node and
+Playwright available, run `node check.cjs`. The check uses headless Chromium and WebKit.
+If needed, install the test dependencies in a disposable directory.
+
+```sh
+qa=$(mktemp -d)
+npm install --prefix "$qa" playwright@1.62.1
+"$qa/node_modules/.bin/playwright" install chromium webkit
+NODE_PATH="$qa/node_modules" node check.cjs
+```
+
+The check covers resizing, keyboard navigation, zoom, comment views, autoplay, reduced motion,
+a no-JavaScript fallback and downloaded bytes. Also swipe the gallery on a phone, check both
+orientations and read the PDF and Markdown examples before publishing.
+
+## Content and launch
+
+- The primary action opens a six-step tour. When a public build exists, link to its verified
+  download in the hero, navigation and closing section. Keep the tour as a secondary action.
+  Check the installation guide, release notes and supported macOS version before switching.
+- The linked Feedback Card in `#demo` is the temporary walkthrough poster. Replace that link
+  with a native video with controls, a poster, inline playback, a text alternative and captions
+  for any spoken audio. Remove the poster click handler and update the poster test.
+- Keep the visible report, PDF pages, ZIP and Markdown text in sync. The ZIP contains a
+  Markdown file with two relative PNG links. Test the extracted folder offline.
+- All app images use fictional RIVER data. They are offscreen Light renders from the beta.3
+  sources at `1a892b2` and sample exports, encoded as lossless WebP for the web. Capture uses
+  the app overlay over a simulated browser. Share combines the shelf and two report pages.
+  The logo uses the app icon artwork. Space Grotesk is bundled with its OFL license.
+- The sharing image is a 1200 × 630 rendering of the headline and Annotate view. Refresh it
+  with the page if that copy or the editor changes.
