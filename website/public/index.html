@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>
+      Better Screenshot by BugDrop — The Mac screenshot app built for real work
+    </title>
+    <meta
+      name="description"
+      content="Capture and annotate screenshots on your Mac. Keep them organized and share a PDF or a Markdown report with teammates and AI agents."
+    />
+    <meta name="theme-color" content="#fffcf6" />
+    <link rel="canonical" href="https://better-screenshot.bugdrop.dev/" />
+    <meta property="og:title" content="Better Screenshot by BugDrop" />
+    <meta
+      property="og:description"
+      content="The Mac screenshot app built for real work. Capture, annotate, organize and share your feedback."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://better-screenshot.bugdrop.dev/" />
+    <meta
+      property="og:image"
+      content="https://better-screenshot.bugdrop.dev/assets/social.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="Better Screenshot showing a product page with annotations"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="bugdrop.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="assets/space-grotesk.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap" aria-label="Main">
+        <a class="brand" href="#top"
+          ><img
+            class="logo"
+            width="32"
+            height="42"
+            alt=""
+            src="bugdrop.svg"
+          />Better Screenshot <small>by BugDrop</small></a
+        >
+        <div class="links">
+          <a href="#features">Features</a><a href="#demo">How it works</a
+          ><a href="#handoff">Examples</a
+          ><a class="beta" href="#download"
+            >Beta info
+            <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 3v17m-7-7 7 7 7-7" /></svg
+          ></a>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <section id="top">
+        <div class="wrap grid">
+          <div>
+            <h1>The Mac screenshot app <em>built for real work.</em></h1>
+            <p class="lead">
+              All the things you wish your Mac’s screenshot tool could do. Mark
+              up screenshots, leave comments, group them by project and share
+              your feedback with teammates and AI agents in seconds.
+            </p>
+            <div class="inline">
+              <a class="cta" href="#features" id="tour"
+                >See it in action
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M6 4l13 8-13 8Z" /></svg></a
+              ><a class="textlink" data-report href="examples/Checkout.pdf"
+                >View sample report
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 19 19 5M6 5h13v13" /></svg
+              ></a>
+            </div>
+            <div class="badges">macOS 15+ <i></i> No account required</div>
+          </div>
+          <figure
+            id="features"
+            class="visual"
+            aria-label="Better Screenshot features"
+            aria-roledescription="carousel"
+          >
+            <div
+              class="steps enhanced"
+              role="group"
+              aria-label="Choose a feature"
+            >
+              <button
+                data-slide="capture"
+                aria-pressed="true"
+                aria-controls="hero-scene"
+              >
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M8 3H4v5M16 3h4v5M4 16v5h4m8 0h4v-5M8 12h8m-4-4v8"
+                  /></svg
+                >Capture</button
+              ><button
+                data-slide="annotate"
+                aria-pressed="false"
+                aria-controls="hero-scene"
+              >
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4" /></svg
+                >Annotate</button
+              ><button
+                data-slide="card"
+                aria-pressed="false"
+                aria-controls="hero-scene"
+              >
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M4 4h16v13H10l-6 4V4Zm4 5h8m-8 4h6" /></svg
+                >Comment</button
+              ><button
+                data-slide="organize"
+                aria-pressed="false"
+                aria-controls="hero-scene"
+              >
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5" /></svg
+                >Organize</button
+              ><button
+                data-slide="report"
+                aria-pressed="false"
+                aria-controls="hero-scene"
+              >
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 3h10l4 4v14H5zM9 12h6m-6 4h6m-6-8h2" /></svg
+                >Report</button
+              ><button
+                data-slide="shelf"
+                aria-pressed="false"
+                aria-controls="hero-scene"
+              >
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M8 10H4v10h16V10h-4M12 14V3M8 7l4-4 4 4" /></svg
+                >Share
+              </button>
+            </div>
+            <div class="stage" id="hero-scene">
+              <div class="scene">
+                <div class="native">
+                  <img
+                    class="capture"
+                    draggable="false"
+                    src="assets/capture.webp"
+                    alt="The capture tool selects the Field notebook on the RIVER shop page, leaving the browser controls outside the selection"
+                    fetchpriority="high"
+                  />
+                </div>
+              </div>
+              <button
+                class="zoom enhanced"
+                aria-label="Enlarge Capture example"
+              >
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6" />
+                </svg>
+              </button>
+            </div>
+            <figcaption class="under">
+              <p id="caption">
+                Click a window or drag to capture just what you need.
+              </p>
+              <div class="controlbar">
+                <button aria-label="Previous feature" data-move="-1">
+                  <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M15 5l-7 7 7 7" />
+                  </svg>
+                </button>
+                <button class="cycle" aria-label="Play slideshow">
+                  <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M6 4l13 8-13 8Z" />
+                  </svg>
+                </button>
+                <button aria-label="Next feature" data-move="1">
+                  <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="demo">
+        <div class="wrap grid">
+          <div>
+            <h2>
+              Your Mac makes it easy to take a screenshot.
+              <em>What about everything that comes next?</em>
+            </h2>
+            <p class="lead">
+              Finding it on your desktop. Explaining what’s wrong. Sending five
+              more screenshots to give someone the full picture.
+            </p>
+            <p>Better Screenshot brings it all together.</p>
+          </div>
+          <div>
+            <!-- Replace the linked still here when the walkthrough is ready. -->
+            <a
+              id="poster"
+              href="assets/card.webp"
+              aria-label="Enlarge the Feedback Card"
+            >
+              <img
+                class="card"
+                draggable="false"
+                src="assets/card.webp"
+                alt="Checkout review with pins connected to two comments about a delivery charge"
+                loading="lazy"
+                width="2351"
+                height="1377" />
+              <span class="zoom"
+                ><svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6" /></svg></span
+            ></a>
+            <div class="inline">
+              <a class="cta" data-report href="examples/Checkout.pdf"
+                >Explore a sample report
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 19 19 5M6 5h13v13" /></svg></a
+              ><a href="#handoff" class="textlink"
+                >See both formats
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 3v17m-7-7 7 7 7-7" /></svg
+              ></a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="download">
+        <div class="wrap">
+          <div>
+            <div class="appicon">
+              <img
+                class="logo"
+                width="32"
+                height="42"
+                alt=""
+                src="bugdrop.svg"
+              />
+            </div>
+            <h2>Ready for a <em>better screenshot?</em></h2>
+            <p class="lead">
+              The public beta is coming soon. You’ll find the first download on
+              GitHub.
+            </p>
+            <a
+              class="cta"
+              href="https://github.com/bugdrophq/better-mac-screenshot/releases"
+              >Check beta releases
+              <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M5 19 19 5M6 5h13v13" /></svg
+            ></a>
+            <div class="badges">macOS 15+ <i></i> No account required</div>
+          </div>
+          <figure id="handoff" aria-label="One checkout review in two formats">
+            <div
+              class="steps enhanced"
+              role="group"
+              aria-label="Example formats"
+            >
+              <button
+                data-format="pdf"
+                aria-pressed="true"
+                aria-controls="example"
+              >
+                PDF for teammates
+              </button>
+              <button
+                data-format="md"
+                aria-pressed="false"
+                aria-controls="example"
+              >
+                Markdown for AI agents
+              </button>
+            </div>
+            <div id="example">
+              <div class="sample" data-example="pdf">
+                <div class="papers">
+                  <img
+                    class="p-1"
+                    draggable="false"
+                    src="assets/p-1.webp"
+                    alt="Checkout with delivery listed as free and a $37 total"
+                    loading="lazy"
+                  /><img
+                    class="p-2"
+                    draggable="false"
+                    src="assets/p-2.webp"
+                    alt="Receipt showing a $5 delivery fee"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+              <div class="sample codebox" data-example="md" hidden>
+                <pre class="code"><span># Checkout</span>
+<span>## Screenshot 1</span>
+![Screenshot 1](<i>images/001.png</i>)
+1. Delivery says it’s free here.
+2. Where does the extra \$5 come from?
+<span>## Screenshot 2</span>
+![Screenshot 2](<i>images/002.png</i>)
+1. Delivery now costs \$5.
+2. Show the fee before payment.</pre>
+              </div>
+              <a
+                class="textlink"
+                data-report
+                data-example="pdf"
+                href="examples/Checkout.pdf"
+                >View sample PDF
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 19 19 5M6 5h13v13" /></svg
+              ></a>
+              <a
+                class="textlink"
+                id="agent"
+                data-example="md"
+                href="examples/Checkout.zip"
+                >Explore the Markdown folder
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 19 19 5M6 5h13v13" /></svg
+              ></a>
+            </div>
+          </figure>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#top"
+          ><img
+            class="logo"
+            width="32"
+            height="42"
+            alt=""
+            src="bugdrop.svg"
+          />Better Screenshot by BugDrop</a
+        >
+        <div class="inline">
+          <a href="https://bugdrop.dev/">BugDrop</a
+          ><a href="https://github.com/bugdrophq/better-mac-screenshot"
+            >GitHub</a
+          ><a
+            href="https://github.com/bugdrophq/better-mac-screenshot#first-run"
+            >Help</a
+          ><a
+            href="https://github.com/bugdrophq/better-mac-screenshot#privacy-and-beta-limits"
+            >Privacy</a
+          >
+        </div>
+      </div>
+    </footer>
+    <dialog id="modal" aria-labelledby="mt">
+      <button class="close" aria-label="Close preview" autofocus>
+        <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M5 5l14 14M19 5 5 19" />
+        </svg>
+      </button>
+      <h2 id="mt"></h2>
+      <div id="content"></div>
+    </dialog>
+    <template id="play"
+      ><svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M6 4l13 8-13 8Z" /></svg></template
+    ><template id="pause"
+      ><svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M7 4v16M17 4v16" /></svg
+    ></template>
+    <template
+      id="slide-capture"
+      data-caption="Click a window or drag to capture just what you need."
+      ><div class="native">
+        <img
+          class="capture"
+          draggable="false"
+          src="assets/capture.webp"
+          alt="The capture tool selects the Field notebook on the RIVER shop page, leaving the browser controls outside the selection"
+          fetchpriority="high"
+        /></div></template
+    ><template
+      id="slide-annotate"
+      data-caption="Mark up a screenshot with arrows, boxes and freehand lines."
+      ><div class="native">
+        <img
+          class="annotate"
+          draggable="false"
+          src="assets/annotate.webp"
+          alt="A circled notebook price and an arrow to the Add to bag button in the editor"
+        /></div></template
+    ><template
+      id="slide-card"
+      data-caption="Include your comments in the margins of a Feedback Card."
+      ><div class="native">
+        <img
+          class="card"
+          draggable="false"
+          src="assets/card.webp"
+          alt="Two numbered pins lead to written margin comments in a Feedback Card export"
+        /></div></template
+    ><template
+      id="slide-organize"
+      data-caption="Keep your desktop clear. Find every screenshot in your inbox."
+      ><div class="native">
+        <img
+          class="organize"
+          draggable="false"
+          src="assets/organize.webp"
+          alt="Inbox with screenshots grouped by day and two selected"
+        /></div></template
+    ><template
+      id="slide-report"
+      data-caption="Arrange your screenshots and notes into one report."
+      ><div class="native">
+        <img
+          class="report"
+          draggable="false"
+          src="assets/report.webp"
+          alt="Checkout report showing two screenshots in order and two comments"
+        /></div></template
+    ><template
+      id="slide-shelf"
+      data-caption="Drag a reviewed PDF from the shelf into a message."
+      ><div class="native">
+        <div class="papers">
+          <img
+            class="p-1"
+            draggable="false"
+            src="assets/p-1.webp"
+            alt="Checkout with delivery listed as free and a $37 total"
+            loading="lazy"
+          /><img
+            class="p-2"
+            draggable="false"
+            src="assets/p-2.webp"
+            alt="Receipt showing a $5 delivery fee"
+            loading="lazy"
+          /><img
+            class="shelf"
+            draggable="false"
+            src="assets/shelf.webp"
+            alt="Shelf and two pages of the matching PDF report"
+          />
+        </div></div
+    ></template>
+    <template id="sidebar"
+      ><div class="native">
+        <img
+          class="sidebar"
+          draggable="false"
+          src="assets/sidebar.webp"
+          alt="Editor comments listed by number alongside the checkout"
+        /></div
+    ></template>
+    <template id="gallery">
+      <div class="gallery">
+        <div class="detail"><div class="stage"></div></div>
+        <div class="under">
+          <p aria-live="polite"></p>
+          <div class="controlbar">
+            <button aria-label="Previous feature" data-move="-1">
+              <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+            <button id="size" aria-label="Magnify slide" aria-pressed="false">
+              2×
+            </button>
+            <button aria-label="Next feature" data-move="1">
+              <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button class="textlink cardlink" hidden>
+          See the editor sidebar →
+        </button>
+      </div>
+    </template>
+    <template id="pdf">
+      <a class="textlink" href="examples/Checkout.pdf" download
+        >Save sample PDF
+        <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 3v17m-7-7 7 7 7-7" /></svg
+      ></a>
+      <div class="sheet">
+        <img
+          class="p-1"
+          draggable="false"
+          src="assets/p-1.webp"
+          alt="Checkout with delivery listed as free and a $37 total"
+          loading="lazy"
+        />
+      </div>
+      <div class="sheet">
+        <img
+          class="p-2"
+          draggable="false"
+          src="assets/p-2.webp"
+          alt="Receipt showing a $5 delivery fee"
+          loading="lazy"
+        />
+      </div>
+    </template>
+    <template id="markdown">
+      <p>
+        Give your coding agent access to the exported folder, including both
+        images.
+      </p>
+      <div class="inline">
+        <a class="textlink" href="examples/Checkout.zip" download
+          >Save Markdown and PNGs
+          <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 3v17m-7-7 7 7 7-7" /></svg
+        ></a>
+      </div>
+      <p><b>Checkout/report.md</b></p>
+      <div class="codebox">
+        <pre class="code"><span># Checkout</span>
+
+<span>## Screenshot 1</span>
+
+![Screenshot 1](<i>images/001.png</i>)
+
+1. Delivery says it’s free here.
+2. Where does the extra \$5 come from?
+
+<span>## Screenshot 2</span>
+
+![Screenshot 2](<i>images/002.png</i>)
+
+1. Delivery now costs \$5.
+2. Show the fee before payment.</pre>
+      </div>
+      <p><b>Example prompt</b></p>
+      <p>
+        Read Checkout/report.md and inspect both linked screenshots. Find out
+        why the total includes an extra $5. Show any delivery charge before
+        payment and test that the total matches the receipt.
+      </p>
+      <div class="inline">
+        <button class="textlink" data-report>
+          Inspect the example report →
+        </button>
+      </div>
+    </template>
+  </body>
+</html>
