@@ -4,6 +4,75 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const url = "http://127.0.0.1:49507/";
 
+// Each section fills the area below the sticky header. Allow extra space
+// for content on short screens rather than clipping it to a fixed height.
+async function verifySections(page) {
+  const scrolling = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return [style.scrollBehavior, style.scrollSnapType];
+    });
+  assert.deepEqual(await scrolling(), ["auto", "none"]);
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 720],
+    [768, 1024],
+    [390, 844],
+    [390, 664],
+    [320, 568],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const sections = await page.evaluate(() => {
+      const viewport =
+        innerHeight - document.querySelector("header").offsetHeight;
+      return Array.from(
+        document.querySelectorAll("main > section"),
+        (section) => ({
+          extra: section.offsetHeight - viewport,
+          overflow: section.scrollHeight - section.clientHeight,
+        }),
+      );
+    });
+    assert.equal(sections.length, 3);
+    for (const { extra, overflow } of sections) {
+      assert(
+        extra >= 0 && overflow <= 1,
+        "Section clipped at " + width + "×" + height,
+      );
+      if (height >= 650)
+        assert(extra <= 1, "Section overshoots at " + width + "×" + height);
+    }
+  }
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const [behavior, snap] = await scrolling();
+    assert.equal(behavior, "smooth");
+    assert(snap.startsWith("y"));
+    assert.equal(snap.includes("mandatory"), width === 390);
+    for (const id of ["demo", "download", "top"]) {
+      await page.evaluate(
+        (id) => document.querySelector('a[href="#' + id + '"]').click(),
+        id,
+      );
+      await page.waitForFunction((id) => {
+        const target = document.getElementById(id);
+        return (
+          target.classList.contains("entering") &&
+          Math.abs(
+            target.getBoundingClientRect().top -
+              document.querySelector("header").offsetHeight,
+          ) <= 1
+        );
+      }, id);
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.deepEqual(await scrolling(), ["auto", "none"]);
+}
+
 async function verify(browser) {
   const options = {
     colorScheme: "light",
@@ -33,6 +102,7 @@ async function verify(browser) {
     "Play slideshow",
   );
   assert.equal(await page.locator("[data-slide]").count(), 6);
+  await verifySections(page);
   for (const width of [1440, 1280, 1024, 850, 768, 430, 390, 375, 360, 320]) {
     await page.setViewportSize({ width, height: 844 });
     assert(

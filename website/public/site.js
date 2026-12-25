@@ -6,6 +6,25 @@ const stage = $("#hero-scene");
 const dialog = $("#modal");
 const cycle = $(".cycle");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+// Keep content visible before JS runs and on direct links to a section.
+// Replay the entrance only after the section has left the viewport entirely.
+
+const entrances = new IntersectionObserver(
+  (entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) {
+        entry.target.classList.remove("entering");
+      } else if (entry.intersectionRatio >= 0.06 && !reduced.matches) {
+        entry.target.classList.add("entering");
+      }
+    }
+  },
+  { threshold: [0, 0.06] },
+);
+document
+  .querySelectorAll("main > section")
+  .forEach((section) => entrances.observe(section));
+
 let current = 0;
 let playing = !reduced.matches;
 let visible = false;
