@@ -2,7 +2,7 @@
 const { chromium, webkit } = require("playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const url = "http://127.0.0.1:49507/";
+const url = "http://127.0.0.1:49512/";
 
 const releases = "https://github.com/bugdrophq/better-mac-screenshot/releases";
 const tag = "v0.1.0-beta.3";
@@ -87,15 +87,17 @@ async function verifySections(page) {
   }
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await page.evaluate(() => document.fonts.ready);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     const [behavior, snap] = await scrolling();
     assert.equal(behavior, "smooth");
     assert(snap.startsWith("y"));
-    assert.equal(snap.includes("mandatory"), width === 390);
+    assert(!snap.includes("mandatory"));
     for (const id of ["demo", "download", "top"]) {
       await page.evaluate(
-        (id) => document.querySelector('a[href="#' + id + '"]').click(),
+        (id) => document.getElementById(id).scrollIntoView(),
         id,
       );
       await page.waitForFunction((id) => {
@@ -110,6 +112,15 @@ async function verifySections(page) {
       }, id);
     }
   }
+  await page.locator("#demo").evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+  await page.waitForFunction(() => {
+    const film = document.querySelector("#demo-player");
+    return !film.paused && film.muted && film.currentTime > 0.1;
+  });
+  await page.click("#demo-toggle");
+  assert(await page.locator("#demo-player").evaluate(v => v.paused));
+  await page.click("#film-play");
+  await page.waitForFunction(() => !document.querySelector("#demo-player").paused);
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.deepEqual(await scrolling(), ["auto", "none"]);
 }
@@ -126,9 +137,10 @@ async function verify(browser) {
   const issues = [];
   page.on("pageerror", (e) => issues.push(e.message));
   page.on("response", (r) => {
-    if (!r.ok() || !r.url().startsWith(url)) issues.push(r.url());
+    if (!r.ok() || new URL(r.url()).origin !== new URL(url).origin) issues.push(r.url());
   });
   await page.goto(url);
+  await page.locator("#features .cycle").waitFor();
   await page.evaluate(() => document.fonts.ready);
   assert(
     await page.evaluate(
@@ -155,6 +167,10 @@ async function verify(browser) {
     await page.locator('footer a[href="https://bugdrop.dev/"]').count(),
     1,
   );
+  assert(await page.locator("#demo-player").evaluate((v) => v.paused));
+  assert.equal(await page.locator("#features video").count(), 0);
+  assert(!await page.evaluate(() => performance.getEntriesByType("resource")
+    .some((entry) => entry.name.endsWith("RIVER-V4-web.mp4"))));
   await verifySections(page);
   for (const width of [1440, 1280, 1024, 850, 768, 430, 390, 375, 360, 320]) {
     await page.setViewportSize({ width, height: 844 });
@@ -218,12 +234,16 @@ async function verify(browser) {
       await page.keyboard.press("Escape");
       await page.locator("dialog").waitFor({ state: "hidden" });
     }
-    await page.click("#tour");
+    await page.click("[data-slide=capture]");
+    await page.click("#hero-scene .zoom");
     await page.locator(".gallery .capture").waitFor();
     await page.click(".close");
-    await page.click("#poster");
-    await page.locator(".gallery .card").waitFor();
-    await page.click(".close");
+    await page.click("#top [data-watch]");
+    await page.locator("dialog video[controls][playsinline]").waitFor();
+    assert(await page.locator("#demo-player").evaluate((v) => v.paused));
+    await page.keyboard.press("Escape");
+    await page.locator("dialog video").waitFor({ state: "detached" });
+    assert(await page.locator("#top [data-watch]:focus").count());
     for (const [format, extension] of [
       ["pdf", "pdf"],
       ["md", "zip"],
@@ -259,6 +279,7 @@ async function verify(browser) {
       await page.click(".close");
     }
   }
+  await page.locator("[data-slide=capture]").scrollIntoViewIfNeeded();
   await page.locator("[data-slide=capture]").focus();
   await page.keyboard.press("ArrowLeft");
   assert.equal(
@@ -291,7 +312,7 @@ async function verify(browser) {
   await fallback.close();
 }
 (async () => {
-  for (const engine of [chromium, webkit]) {
+  await Promise.all([chromium, webkit].map(async (engine) => {
     const browser = await engine.launch({ headless: true });
     try {
       await verify(browser);
@@ -299,5 +320,5 @@ async function verify(browser) {
     } finally {
       await browser.close();
     }
-  }
+  }));
 })();
