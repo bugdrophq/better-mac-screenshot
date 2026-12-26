@@ -35,7 +35,11 @@ dead-code: release
 		--index-store-path .build/release/Index.noindex/DataStore \
 		--strict --disable-update-check --relative-results
 
-check: distribution-tests lint test dead-code
+check: distribution-tests lint test dead-code rollback-test
+
+.PHONY: rollback-test
+rollback-test:
+	scripts/compare-rollback --self-test
 
 .PHONY: distribution-tests
 distribution-tests:
