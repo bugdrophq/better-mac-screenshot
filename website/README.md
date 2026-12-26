@@ -9,10 +9,10 @@ Adding these files does not configure DNS, hosting or release distribution.
 From `website/`, run this loopback-only preview.
 
 ```sh
-python3 -m http.server 49507 --bind 127.0.0.1 --directory public
+ruby -rwebrick -e 'WEBrick::HTTPServer.new(BindAddress: "127.0.0.1", Port: 49512, DocumentRoot: File.expand_path("public"), MimeTypes: WEBrick::HTTPUtils::DefaultMimeTypes.merge("mp4"=>"video/mp4","webp"=>"image/webp")).start'
 ```
 
-Visit [the local site](http://127.0.0.1:49507/). In a second terminal with Node and
+Visit [the local site](http://127.0.0.1:49512/). In a second terminal with Node and
 Playwright available, run `node check.cjs`. The check uses headless Chromium and WebKit.
 If needed, install the test dependencies in a disposable directory.
 
@@ -37,12 +37,15 @@ orientations and read the PDF and Markdown examples before publishing.
   match both to the approved draft and confirm the release notes and minimum macOS version.
   After deployment, repeat from the live page. Keep the previous site available for rollback.
   The stable `latest` URL does not select a prerelease.
-- The linked Feedback Card in `#demo` is the temporary walkthrough poster. Replace that link
-  with a native video with controls, a poster, inline playback, a text alternative and captions
-  for any spoken audio. Remove the poster click handler and update the poster test.
+- The six-step hero carousel advances every four seconds. Selecting a feature or
+  swiping pauses rotation. Use the playback button to resume. The silent V4
+  walkthrough plays inline when 75% visible, and stops after one pass. Reduced
+  motion starts both paused. Watch demo also opens the video in a dialog.
+  Serve MP4s with byte-range support for seeking and Safari playback.
+- Keep the V4 poster, walkthrough and inline thumbnail with the release.
 - Keep the visible report, PDF pages, ZIP and Markdown text in sync. The ZIP contains a
   Markdown file with two relative PNG links. Test the extracted folder offline.
-- All app images use fictional RIVER data. They are offscreen Light renders from the beta.3
+- The gallery images use fictional RIVER data. They are offscreen Light renders from the beta.3
   sources at `1a892b2` and sample exports, encoded as lossless WebP for the web. Capture uses
   the app overlay over a simulated browser. Share combines the shelf and two report pages.
   The logo uses the app icon artwork. Space Grotesk is bundled with its OFL license.

@@ -37,8 +37,9 @@
       type="font/ttf"
       crossorigin
     />
-    <link rel="stylesheet" href="styles.css" />
-    <script src="site.js" defer></script>
+    <link rel="preload" as="image" href="assets/capture.webp" />
+    <link rel="stylesheet" href="styles.css?v=12" />
+    <script src="site.js?v=10" defer></script>
   </head>
   <body>
     <header>
@@ -53,7 +54,7 @@
           />Better Screenshot <small>by BugDrop</small></a
         >
         <div class="links">
-          <a href="#top">Features</a><a href="#demo">How it works</a
+          <a href="#features">Features</a><a data-watch href="assets/RIVER-V4-web.mp4">Watch demo</a
           ><a href="#download">Examples</a
           ><a
             class="beta"
@@ -71,9 +72,10 @@
           <div>
             <h1>The Mac screenshot app <em>built for real work.</em></h1>
             <p class="lead">
-              All the things you wish your Mac’s screenshot tool could do. Mark
+              <span class="intro-long">All the things you wish your Mac’s screenshot tool could do. Mark
               up screenshots, leave comments, group them by project and share
-              your feedback with teammates and AI agents in seconds.
+              your feedback with teammates and AI agents in seconds.</span>
+              <span class="intro-short">Mark up screenshots, pin comments and share reports with teammates and AI agents.</span>
             </p>
             <div class="inline">
               <a
@@ -83,16 +85,11 @@
                 <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
               ></a>
-              <a class="textlink" href="#features" id="tour"
-                >Take a tour
+              <a class="textlink" href="assets/RIVER-V4-web.mp4" data-watch
+                >Watch demo <span>· 35s</span>
                 <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M6 4l13 8-13 8Z" /></svg
               ></a>
-              <a
-                class="textlink compact-source"
-                href="https://github.com/bugdrophq/better-mac-screenshot"
-                >Open source <span aria-hidden="true">↗</span></a
-              >
             </div>
             <div class="badges">
               Beta <i></i> macOS 15+ <i></i>
@@ -189,7 +186,7 @@
             </div>
             <figcaption class="under">
               <p id="caption">
-                Click a window or drag to capture just what you need.
+                Capture a window or drag to select an area.
               </p>
               <div class="controlbar">
                 <button aria-label="Previous feature" data-move="-1">
@@ -223,37 +220,29 @@
               Finding it on your desktop. Explaining what’s wrong. Sending five
               more screenshots to give someone the full picture.
             </p>
-            <p>Better Screenshot brings it all together.</p>
-          </div>
-          <div>
-            <!-- Replace the linked still here when the walkthrough is ready. -->
-            <a
-              id="poster"
-              href="assets/card.webp"
-              aria-label="Enlarge the Feedback Card"
-            >
-              <img
-                class="card"
-                draggable="false"
-                src="assets/card.webp"
-                alt="Checkout review with pins connected to two comments about a delivery charge"
-                loading="lazy"
-                width="2351"
-                height="1377" />
-              <span class="zoom"
-                ><svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
-                  <path d="M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6" /></svg></span
-            ></a>
+            <p class="payoff">Better Screenshot brings it all together.</p>
             <div class="inline">
-              <a class="cta" data-report href="examples/Checkout.pdf"
-                >Explore a sample report
+              <button class="cta enhanced" type="button" id="demo-toggle" aria-controls="demo-player">
+                Play demo
+              </button>
+              <a class="textlink" data-report href="examples/Checkout.pdf">Sample report
                 <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
-                  <path d="M5 19 19 5M6 5h13v13" /></svg></a
-              ><a href="#download" class="textlink"
-                >See both formats
-                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
-                  <path d="M12 3v17m-7-7 7 7 7-7" /></svg
-              ></a>
+                  <path d="M5 19 19 5M6 5h13v13" /></svg></a>
+            </div>
+          </div>
+          <div class="demo-film">
+            <video id="demo-player" width="1440" height="810" controls muted playsinline
+              preload="none" poster="assets/RIVER-demo.jpg" src="assets/RIVER-V4-web.mp4"
+              aria-label="35-second walkthrough of capturing, annotating and sharing a checkout review on Mac.">
+              <a href="assets/RIVER-V4-web.mp4">Open walkthrough</a>
+            </video>
+            <div class="film-bar enhanced">
+              <button id="film-play" aria-label="Play walkthrough" aria-controls="demo-player"></button>
+              <input id="film-seek" type="range" min="0" max="34.8" step="0.1" value="0" aria-label="Walkthrough position" />
+              <span id="film-time" aria-hidden="true">0:00 / 0:35</span>
+              <button id="film-expand" aria-label="View walkthrough fullscreen" aria-controls="demo-player">
+                <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 16h6v-6M14 4h6v6M4 14v6h6"/></svg>
+              </button>
             </div>
           </div>
         </div>
@@ -270,10 +259,11 @@
                 src="bugdrop.svg"
               />
             </div>
-            <h2>Ready for a <em>better screenshot?</em></h2>
+            <h2>Give your teammates and AI agents <em>the full picture.</em></h2>
             <p class="lead">
-              Open the disk image, drag Better Screenshot into Applications and
-              launch it from there.
+              Share a polished PDF with your team or export a Markdown report for
+              your coding agent. Same screenshots, same comments, ready for
+              whoever’s doing the work.
             </p>
             <a
               class="cta"
@@ -409,6 +399,18 @@
       <h2 id="mt"></h2>
       <div id="content"></div>
     </dialog>
+    <template id="walkthrough">
+      <video
+        width="1440"
+        height="810"
+        controls
+        playsinline
+        poster="assets/RIVER-V4-poster.png"
+        src="assets/RIVER-V4-web.mp4"
+        aria-label="Save a checkout, open the shelf with Control-Shift-5, select the screenshot in the inbox, mark the price difference, add three comments, organize five screenshots and review the report for export."
+      ></video>
+      <p hidden>Video unavailable. <a class="textlink" href="assets/RIVER-V4-web.mp4">Open the MP4 directly</a></p>
+    </template>
     <template id="play"
       ><svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
         <path d="M6 4l13 8-13 8Z" /></svg></template
@@ -418,7 +420,7 @@
     ></template>
     <template
       id="slide-capture"
-      data-caption="Click a window or drag to capture just what you need."
+      data-caption="Capture a window or drag to select an area."
       ><div class="native">
         <img
           class="capture"
@@ -429,7 +431,7 @@
         /></div></template
     ><template
       id="slide-annotate"
-      data-caption="Mark up a screenshot with arrows, boxes and freehand lines."
+      data-caption="Add arrows, boxes and freehand notes."
       ><div class="native">
         <img
           class="annotate"
@@ -439,7 +441,7 @@
         /></div></template
     ><template
       id="slide-card"
-      data-caption="Include your comments in the margins of a Feedback Card."
+      data-caption="Pin comments in the margin of a Feedback Card."
       ><div class="native">
         <img
           class="card"
@@ -449,7 +451,7 @@
         /></div></template
     ><template
       id="slide-organize"
-      data-caption="Keep your desktop clear. Find every screenshot in your inbox."
+      data-caption="Find recent screenshots in your inbox."
       ><div class="native">
         <img
           class="organize"
@@ -459,7 +461,7 @@
         /></div></template
     ><template
       id="slide-report"
-      data-caption="Arrange your screenshots and notes into one report."
+      data-caption="Combine screenshots and notes in a report."
       ><div class="native">
         <img
           class="report"
@@ -469,7 +471,7 @@
         /></div></template
     ><template
       id="slide-shelf"
-      data-caption="Drag a reviewed PDF from the shelf into a message."
+      data-caption="Drag a PDF from the shelf into a message."
       ><div class="native">
         <div class="papers">
           <img
