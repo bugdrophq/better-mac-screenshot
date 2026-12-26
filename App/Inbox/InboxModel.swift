@@ -283,6 +283,12 @@ extension InboxModel {
         editing && !reopening && tool == .pin && draft.pins.isEmpty && welcome?.offers(.pin) == true
     }
 
+    func refreshAccessOnActivation() {
+        if welcome?.showing == true || showAccess || welcome?.offers(.capture) == true {
+            live.access.refresh()
+        }
+    }
+
     func capture() {
         guard !preventsCapture else { return }
         prepareForCapture()
