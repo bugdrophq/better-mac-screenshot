@@ -15,6 +15,14 @@ func developmentIdentity() {
     #endif
 }
 
+@Test("The app ships the software license and separate branding policy")
+func bundledNotices() throws {
+    let license = try #require(Bundle.main.url(forResource: "LICENSE", withExtension: nil))
+    let branding = try #require(Bundle.main.url(forResource: "BRANDING", withExtension: "md"))
+    #expect(try String(contentsOf: license, encoding: .utf8).hasPrefix("MIT License"))
+    #expect(try String(contentsOf: branding, encoding: .utf8).contains("Better Screenshot branding"))
+}
+
 @Test("The public product name does not move the inbox or QA fixtures")
 func persistentLocations() {
     let id = UUID()

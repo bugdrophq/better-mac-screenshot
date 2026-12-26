@@ -23,6 +23,11 @@ async function verifySections(page) {
     [844, 390],
   ]) {
     await page.setViewportSize({ width, height });
+    const source = page.locator(
+      '#top a[href="https://github.com/bugdrophq/better-mac-screenshot"]:visible',
+    );
+    assert.equal(await source.count(), 1);
+    assert.match(await source.innerText(), /open source/i);
     const sections = await page.evaluate(() => {
       const viewport =
         innerHeight - document.querySelector("header").offsetHeight;
@@ -102,6 +107,18 @@ async function verify(browser) {
     "Play slideshow",
   );
   assert.equal(await page.locator("[data-slide]").count(), 6);
+  const license = await page
+    .locator('footer a[href="LICENSE.txt"]')
+    .getAttribute("href");
+  const notice = await page.request.get(new URL(license, url).href);
+  assert.equal(
+    await notice.text(),
+    fs.readFileSync(__dirname + "/../LICENSE", "utf8"),
+  );
+  assert.equal(
+    await page.locator('footer a[href="https://bugdrop.dev/"]').count(),
+    1,
+  );
   await verifySections(page);
   for (const width of [1440, 1280, 1024, 850, 768, 430, 390, 375, 360, 320]) {
     await page.setViewportSize({ width, height: 844 });
