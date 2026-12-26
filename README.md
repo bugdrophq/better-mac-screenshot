@@ -4,7 +4,7 @@ Capture a window, pin a comment to the problem and keep testing. Send one
 annotated PNG or turn a set of screenshots into an ordered QA report.
 
 **macOS 15 or later** · [Beta notes](docs/releases/v0.1.0-beta.3.md) ·
-[Send feedback](#send-feedback) · [Build from source](#run-locally)
+[Send feedback](#send-feedback) · [Build from source](#run-locally) · [MIT license](LICENSE)
 
 ## Install the beta
 
@@ -257,3 +257,12 @@ for SwiftUI conventions, limits and how to investigate unused code.
 See [distribution and recovery](docs/distribution.md) for an offline DMG rehearsal,
 protected notarized QA, version tags, draft verification and the fresh-install checklist.
 The distribution workflow is opt-in. Publishing remains a manual decision.
+
+## License and branding
+
+Better Screenshot is free and open source under the [MIT License](LICENSE).
+You can use it at work, modify it and sell your own version. Retain the
+copyright and permission notices when distributing it.
+
+If you publish a modified version, choose your own name and icon. See the
+[branding policy](BRANDING.md) for names, logos, artwork and third-party notices.
