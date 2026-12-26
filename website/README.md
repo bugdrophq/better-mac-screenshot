@@ -29,9 +29,14 @@ orientations and read the PDF and Markdown examples before publishing.
 
 ## Content and launch
 
-- The primary action opens a six-step tour. When a public build exists, link to its verified
-  download in the hero, navigation and closing section. Keep the tour as a secondary action.
-  Check the installation guide, release notes and supported macOS version before switching.
+- The navigation, hero and closing section link to the same versioned beta DMG. The
+  feature tour remains a secondary action. Update all three URLs, the release notes link,
+  the checksum link, the visible beta number and the test version together.
+- Hold deployment until the GitHub prerelease is public. The browser suite intercepts
+  installer requests locally. Before deployment, download the DMG and checksum anonymously,
+  match both to the approved draft and confirm the release notes and minimum macOS version.
+  After deployment, repeat from the live page. Keep the previous site available for rollback.
+  The stable `latest` URL does not select a prerelease.
 - The linked Feedback Card in `#demo` is the temporary walkthrough poster. Replace that link
   with a native video with controls, a poster, inline playback, a text alternative and captions
   for any spoken audio. Remove the poster click handler and update the poster test.

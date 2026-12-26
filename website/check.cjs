@@ -4,6 +4,41 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const url = "http://127.0.0.1:49507/";
 
+const releases = "https://github.com/bugdrophq/better-mac-screenshot/releases";
+const tag = "v0.1.0-beta.3";
+const dmg = releases + "/download/" + tag + "/BetterScreenshot.dmg";
+const buttons = ["header .beta", "#top .cta", "#download .cta"];
+
+async function checkLinks(page) {
+  for (const selector of buttons) {
+    const link = page.locator(selector);
+    assert(await link.isVisible(), selector);
+    assert.equal(await link.getAttribute("href"), dmg);
+  }
+  assert.equal(
+    await page.locator(`#download a[href="${releases}/tag/${tag}"]`).count(),
+    1,
+  );
+  assert.equal(
+    await page.locator(`#download a[href="${dmg}.sha256"]`).count(),
+    1,
+  );
+}
+
+// Check each real destination without hitting GitHub before publication.
+async function checkDownloads(page) {
+  await page.route(dmg, (route) => route.fulfill({ status: 204 }));
+  for (const selector of buttons) {
+    const [request] = await Promise.all([
+      page.waitForRequest(dmg),
+      page.click(selector),
+    ]);
+    assert.equal(request.method(), "GET");
+    assert(request.isNavigationRequest());
+    assert.equal(page.url().split("#")[0], url);
+  }
+}
+
 // Each section fills the area below the sticky header. Allow extra space
 // for content on short screens rather than clipping it to a fixed height.
 async function verifySections(page) {
@@ -23,6 +58,7 @@ async function verifySections(page) {
     [844, 390],
   ]) {
     await page.setViewportSize({ width, height });
+    await checkLinks(page);
     const source = page.locator(
       '#top a[href="https://github.com/bugdrophq/better-mac-screenshot"]:visible',
     );
@@ -235,6 +271,7 @@ async function verify(browser) {
     .waitFor({ timeout: 7500 });
   await page.click(".cycle");
   assert.deepEqual(issues, []);
+  await checkDownloads(page);
   await page.close();
 
   const fallback = await browser.newPage({
@@ -242,6 +279,8 @@ async function verify(browser) {
     javaScriptEnabled: false,
   });
   await fallback.goto(url);
+  await checkLinks(fallback);
+  await checkDownloads(fallback);
   for (const selector of [
     "#hero-scene .capture",
     "#example a[data-report]",
