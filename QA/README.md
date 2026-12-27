@@ -36,3 +36,21 @@ The ordinary QA commands bypass Welcome so editor fixtures remain independent.
 ## Capture simulation
 
 Run `scripts/qa run "$id" --sample-capture` while the receiver is running. The QA defaults add Option to the usual capture and shelf shortcuts. Check availability in the inbox, then click the receiver’s text field immediately before pressing the shortcut. Verify focus returns there after Escape, Discard or Save. Control–Option–Shift–4 selects a synthetic checkout window or region. The QA binary replaces real window enumeration and screen capture with generated imagery. This tests Orbit, editing, focus and shelf recovery without granting recording permission. It does not verify live ScreenCaptureKit behavior. Omit the flag to test denial.
+
+## Independent redaction controls
+
+Use an isolated Python environment with Pillow and PyMuPDF (verified with 11.3.0 and 1.26.5).
+These optional local checks do not ship in the app. Use synthetic files only.
+
+```sh
+python -B -m unittest QA.check_redaction
+python -B QA/check_redaction.py output.png expected.png
+python -B QA/check_redaction.py report.pdf first.png second.png --forbidden removed-note
+```
+
+Generate each expected image independently, with the covered samples replaced before annotation.
+Use opaque, distinct RGB pages and supply one reference per screenshot in review order.
+The PDF check inspects embedded images even under a painted cover. It deliberately rejects
+unsupported inputs including soft masks. Inspect color profiles, metadata, rendered page order,
+approved text, hidden content and temporary files separately. This is a regression aid for
+known fixtures, never a general certificate that an arbitrary document is safe to share.
