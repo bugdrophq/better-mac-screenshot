@@ -57,7 +57,7 @@ final class StoredCapture {
         let notes = try JSONDecoder().decode(CaptureContent.Notes.self, from: content.annotations)
         guard notes.version == 1 else { throw InboxError.version }
         return Shot(
-            id: id, capturedAt: capturedAt, crop: CGRect(x: 0, y: 0, width: width, height: height),
+            id: id, revision: revision, capturedAt: capturedAt, crop: CGRect(x: 0, y: 0, width: width, height: height),
             desktopRegion: region, image: image, pins: notes.pins, marks: notes.marks
         )
     }

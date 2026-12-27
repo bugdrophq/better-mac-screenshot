@@ -18,6 +18,9 @@ struct Shot: Identifiable, Sendable {
     }
 
     var id = UUID()
+    // Transient edit identity. Neither value is part of the v1 annotations.
+    var revision: UUID?
+    let writeID = UUID()
     var capturedAt = Date.now
     #if PLAYGROUND
         var page: Page = .checkout

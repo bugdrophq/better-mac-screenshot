@@ -24,7 +24,7 @@ final class InboxModel: CaptureModel {
     private(set) var loadFailed = false
     private(set) var activeID: UUID?
     private(set) var filterID: UUID?
-    private var reopening = false
+    private(set) var reopening = false
     var selection = Set<UUID>()
     var problem: String?
     var showAccess = false
@@ -61,16 +61,6 @@ final class InboxModel: CaptureModel {
     var active: ReportSummary? { snapshot.reports.first { $0.id == activeID } }
     var filter: ReportSummary? { snapshot.reports.first { $0.id == filterID } }
     var destination: String? { reopening ? nil : active?.title }
-
-    var visible: [CaptureSummary] {
-        guard let filter else { return snapshot.captures }
-        let byID = Dictionary(uniqueKeysWithValues: snapshot.captures.map { ($0.id, $0) })
-        return filter.members.compactMap { byID[$0] }
-    }
-
-    var affectedReports: [String] {
-        snapshot.reports.filter { !selection.isDisjoint(with: $0.members) }.map(\.title)
-    }
 
     func browse(_ id: UUID?) {
         filterID = id
@@ -112,7 +102,7 @@ final class InboxModel: CaptureModel {
     }
 
     func save() async {
-        guard editing, !working else { return }
+        guard editing, !working, !sharing else { return }
         working = true
         var saved: CaptureSummary?
         defer {
@@ -130,6 +120,15 @@ final class InboxModel: CaptureModel {
             }
             selection = [draft.id]
             closeEditor()
+        } catch let error as InboxError where [.unverified, .changed, .missing].contains(error) {
+            snapshot = InboxSnapshot()
+            do {
+                try await refreshLibrary()
+            } catch {
+                loaded = false
+                loadFailed = true
+            }
+            problem = error.localizedDescription
         } catch {
             problem = "Couldn’t save. Your edits are still open. \(error.localizedDescription)"
         }
@@ -147,6 +146,9 @@ final class InboxModel: CaptureModel {
         live.returnToReviewer()
     }
 
+}
+
+extension InboxModel {
     func startReport(_ title: String) async {
         guard !working else { return }
         working = true
@@ -203,13 +205,19 @@ final class InboxModel: CaptureModel {
         }
     }
 
+    private func refreshLibrary() async throws {
+        snapshot = try await store.load()
+        if filterID != nil && filter == nil { browse(nil) }
+        if active == nil { activeID = nil }
+        selection.formIntersection(visible.map(\.id))
+        loaded = true
+        loadFailed = false
+    }
+
     func refreshChangedReport() async {
         closeReview()
         do {
-            snapshot = try await store.load()
-            if filter == nil { browse(nil) }
-            if active == nil { activeID = nil }
-            selection.formIntersection(visible.map(\.id))
+            try await refreshLibrary()
             problem = ReviewError.changed.localizedDescription
         } catch {
             problem = "Couldn’t refresh the report. \(error.localizedDescription)"
@@ -275,17 +283,5 @@ final class InboxModel: CaptureModel {
         } catch {
             problem = "Couldn’t delete the selection. \(error.localizedDescription)"
         }
-    }
-}
-
-extension InboxModel {
-    var showPinHint: Bool {
-        editing && !reopening && tool == .pin && draft.pins.isEmpty && welcome?.offers(.pin) == true
-    }
-
-    func capture() {
-        guard !preventsCapture else { return }
-        prepareForCapture()
-        live.begin(self)
     }
 }
