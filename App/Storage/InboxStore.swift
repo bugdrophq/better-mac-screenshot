@@ -27,6 +27,7 @@ actor InboxStore {
     let directory: URL
     private let readback: @Sendable (URL) throws -> ModelContext
     private var unverified = Set<UUID>()
+    private var thumbnailContainer: ModelContainer?
 
     // Existing libraries keep their original location across product renames.
     static let defaultDirectory = URL.applicationSupportDirectory.appending(path: "BetterMacScreenshot")
@@ -40,7 +41,17 @@ actor InboxStore {
     }
 
     private func context() throws -> ModelContext {
-        try Self.reader(directory)
+        thumbnailContainer = nil
+        return try Self.reader(directory)
+    }
+
+    // Reuse the container only for adjacent thumbnail reads. Never cache a
+    // context, image or managed record. Every other operation drops the reader.
+    private func thumbnailReader() throws -> ModelContext {
+        if let thumbnailContainer { return ModelContext(thumbnailContainer) }
+        let reader = try context()
+        thumbnailContainer = reader.container
+        return reader
     }
 
     private static func reader(_ directory: URL) throws -> ModelContext {
@@ -90,7 +101,7 @@ actor InboxStore {
 
     func open(_ id: UUID, thumbnail: Bool = false) throws -> Shot {
         try Task.checkCancellation()
-        let context = try context()
+        let context = try thumbnail ? thumbnailReader() : context()
         guard let item = try capture(id, in: context) else { throw InboxError.missing }
         return try item.open(thumbnail: thumbnail)
     }
