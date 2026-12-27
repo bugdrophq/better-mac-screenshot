@@ -5,9 +5,9 @@ import Testing
 @testable import BetterMacScreenshot
 
 struct InboxStoreTests {
-    private let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
 
-    private func shot(region: Bool = false) throws -> Shot {
+    func shot(region: Bool = false) throws -> Shot {
         let context = try #require(
             CGContext(
                 data: nil, width: 900, height: 450, bitsPerComponent: 8, bytesPerRow: 0,
@@ -91,7 +91,7 @@ struct InboxStoreTests {
         await #expect(throws: InboxError.self) {
             try await store.save(Shot(), editing: false, reportID: id)
         }
-        var invalid = original
+        var invalid = try await store.open(original.id)
         invalid.pins[0].position.x = .infinity
         await #expect(throws: EncodingError.self) {
             try await store.save(invalid, editing: true, reportID: id)
