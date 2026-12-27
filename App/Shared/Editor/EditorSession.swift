@@ -18,7 +18,7 @@ final class EditorSession {
     var redacting = false
     var provisionalMask: CGRect?
     var resizeCorner: Int?
-    var checked: Snapshot?
+    var checked: RedactionGeometry?
     var previewBase: CGImage?
     var previewAreas: [Shot.Mask] = []
     var conflicts: [UUID] = []

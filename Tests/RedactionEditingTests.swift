@@ -185,3 +185,43 @@ extension RedactionEditingTests {
         #expect(try sample.pixels(actual).elementsEqual(sample.pixels(image)))
     }
 }
+
+extension RedactionEditingTests {
+    @Test("Editing a note reuses checked geometry without accepting a moved or removed pin")
+    func checkedNote() async throws {
+        let editor = try session()
+        editor.addPin(at: CGPoint(x: 250, y: 180))
+        let id = try #require(editor.selectedPin?.id)
+        editor.type("first", for: id)
+        editor.endNote()
+        editor.addCenteredMask()
+        await editor.validateMasks()
+        let original = try #require(editor.validationKey)
+        #expect(editor.canDeliver)
+        let consent = RedactionConsent(editor.model.draft, editing: false, destination: nil, reports: [])
+        editor.focus(id)
+        for text in ["", "k", "ke", "keep", "keep · 日本語"] {
+            editor.type(text, for: id)
+            #expect(editor.validationKey == original && editor.canDeliver)
+        }
+        editor.endNote()
+        #expect(consent != RedactionConsent(editor.model.draft, editing: false, destination: nil, reports: []))
+        editor.undo()
+        #expect(editor.canDeliver && editor.model.draft.pins.first?.note == "first")
+        editor.redo()
+        #expect(editor.canDeliver && editor.model.draft.pins.first?.note == "keep · 日本語")
+        editor.moveConflict(id)
+        #expect(editor.nudge(by: CGSize(width: 20, height: 0)))
+        #expect(!editor.canDeliver && editor.validationKey != original)
+        await editor.validateMasks()
+        #expect(editor.conflicts == [id])
+        editor.focus(id)
+        editor.type("changed", for: id)
+        #expect(!editor.canDeliver && editor.conflicts == [id])
+        editor.type("", for: id)
+        editor.endNote()
+        #expect(editor.model.draft.pins.isEmpty && !editor.canDeliver)
+        await editor.validateMasks()
+        #expect(editor.canDeliver && editor.conflicts.isEmpty)
+    }
+}

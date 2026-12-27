@@ -1,6 +1,27 @@
 import CoreGraphics
 import Foundation
 
+// Only pin targets affect collisions. Typing a note must not cancel an in-flight
+// check or disable Save. History and destructive consent still compare full notes.
+struct RedactionGeometry: Equatable {
+    struct Target: Equatable {
+        let id: UUID
+        let position: CGPoint
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.id == rhs.id && lhs.position == rhs.position
+        }
+    }
+
+    let pins: [Target]
+    let marks: [Shot.Mark]
+    let masks: [Shot.Mask]
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.pins == rhs.pins && lhs.marks == rhs.marks && lhs.masks == rhs.masks
+    }
+}
+
 extension EditorSession {
     enum MaskAction {
         case draw
@@ -13,14 +34,17 @@ extension EditorSession {
         !previewAreas.isEmpty && previewAreas == model.draft.masks && previewBase != nil
     }
 
-    var validationKey: Snapshot? {
+    var validationKey: RedactionGeometry? {
         guard interaction == nil, !model.draft.masks.isEmpty else { return nil }
-        return snapshot
+        let draft = model.draft
+        return RedactionGeometry(
+            pins: draft.pins.map { .init(id: $0.id, position: $0.position) },
+            marks: draft.marks, masks: draft.masks)
     }
 
     var canDeliver: Bool {
         guard interaction == nil, !redacting, !model.draft.redactionInterrupted else { return false }
-        return model.draft.masks.isEmpty || (checked == snapshot && conflicts.isEmpty)
+        return model.draft.masks.isEmpty || (checked != nil && checked == validationKey && conflicts.isEmpty)
     }
 
     func validateMasks() async {

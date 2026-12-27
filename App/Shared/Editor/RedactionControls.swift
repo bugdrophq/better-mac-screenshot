@@ -41,7 +41,7 @@ struct RedactionControls: View {
     }
 
     @ViewBuilder private var status: some View {
-        if editor.checked != editor.snapshot {
+        if editor.checked == nil || editor.checked != editor.validationKey {
             Text("Checking annotations…")
             Spacer()
         } else if let id = editor.conflicts.first {
