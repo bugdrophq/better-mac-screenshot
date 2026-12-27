@@ -25,8 +25,10 @@ struct InboxSnapshot: Sendable {
 /// Each operation owns one context. Failed writes leave no pending edits in the next operation.
 actor InboxStore {
     let directory: URL
+    private let write: @Sendable (ModelContext) throws -> Void
     private let readback: @Sendable (URL) throws -> ModelContext
     private var unverified = Set<UUID>()
+    private var attemptedRedactions: [UUID: [Shot.Mask]] = [:]
     private var thumbnailContainer: ModelContainer?
 
     // Existing libraries keep their original location across product renames.
@@ -34,21 +36,30 @@ actor InboxStore {
 
     init(
         directory: URL = InboxStore.defaultDirectory,
+        write: @escaping @Sendable (ModelContext) throws -> Void = { try $0.save() },
         readback: @escaping @Sendable (URL) throws -> ModelContext = InboxStore.reader
     ) {
+        self.write = write
         self.readback = readback
         self.directory = directory
     }
 
-    private func context() throws -> ModelContext {
+    private func context(locked: Bool = false) throws -> ModelContext {
         thumbnailContainer = nil
-        return try Self.reader(directory)
+        let reader = try Self.reader(directory)
+        if let rolledBack = try RedactionJournal.recover(in: directory, context: reader, locked: locked) {
+            attemptedRedactions[rolledBack] = nil
+            unverified.remove(rolledBack)
+        }
+        return reader
     }
 
     // Reuse the container only for adjacent thumbnail reads. Never cache a
     // context, image or managed record. Every other operation drops the reader.
     private func thumbnailReader() throws -> ModelContext {
-        if let thumbnailContainer { return ModelContext(thumbnailContainer) }
+        if let thumbnailContainer, !FileManager.default.fileExists(atPath: RedactionJournal.url(in: directory).path) {
+            return ModelContext(thumbnailContainer)
+        }
         let reader = try context()
         thumbnailContainer = reader.container
         return reader
@@ -88,7 +99,12 @@ actor InboxStore {
         // untouched so relaunching during setup is not mistaken for an upgrade.
         do {
             let entries = try FileManager.default.contentsOfDirectory(atPath: directory.path)
-            guard entries.contains("Inbox.store") else { return (InboxSnapshot(), false) }
+            guard entries.contains("Inbox.store") else {
+                if entries.contains(RedactionJournal.url(in: directory).lastPathComponent) {
+                    throw InboxError.unverified
+                }
+                return (InboxSnapshot(), false)
+            }
         } catch CocoaError.fileReadNoSuchFile {
             return (InboxSnapshot(), false)
         }
@@ -105,37 +121,61 @@ actor InboxStore {
         guard let item = try capture(id, in: context) else { throw InboxError.missing }
         return try item.open(thumbnail: thumbnail)
     }
+}
 
+extension InboxStore {
     func save(
-        _ shot: Shot, editing: Bool, reportID: UUID?, files: TransferFiles = .shared
+        _ shot: Shot, editing: Bool, reportID: UUID?, consent: RedactionConsent? = nil,
+        files: TransferFiles = .shared
     ) async throws -> InboxSnapshot {
-        guard editing else { return try persist(shot, editing: false, reportID: reportID) }
+        guard editing else { return try persist(shot, editing: false, reportID: reportID, consent: consent) }
         return try await files.modifying([shot.id]) {
-            try await self.persist(shot, editing: true, reportID: reportID)
+            try await self.persist(shot, editing: true, reportID: reportID, consent: consent)
         }
     }
 
-    private func persist(_ shot: Shot, editing: Bool, reportID: UUID?) throws -> InboxSnapshot {
+    private func persist(
+        _ shot: Shot, editing: Bool, reportID: UUID?, consent: RedactionConsent?
+    ) throws -> InboxSnapshot {
         let lock = try LibraryLock(directory)
         defer { lock.release() }
-        let context = try context()
-        var cleaned = shot
-        cleaned.pins = shot.commentedPins
+        let context = try context(locked: true)
+        if let prior = attemptedRedactions[shot.writeID], prior != shot.masks { throw InboxError.changed }
         let existing = try capture(shot.id, in: context)
+        let links = try reports(context).map(\.summary)
+        let replacement = try Replacement(
+            shot, consent: consent, editing: editing, destination: reportID,
+            existing: existing, reports: links)
         if let existing, existing.revision == shot.writeID {
             // A retry after a lost acknowledgement must never append the shot twice.
-            try verifyRetry(existing, shot: cleaned, editing: editing, reportID: reportID, in: context)
+            if let png = replacement.png, existing.content?.png != png { throw InboxError.changed }
+            try replacement.verifyRetry(existing, editing: editing, reportID: reportID, reports: links)
             let result = try snapshot(context)
             unverified.remove(shot.writeID)
+            attemptedRedactions[shot.writeID] = nil
             return result
         }
         guard !unverified.contains(shot.writeID) else { throw InboxError.changed }
+        let item = try apply(replacement, editing: editing, existing: existing, reportID: reportID, in: context)
+        do {
+            return try commit(item, shot: replacement.shot, in: context, before: replacement.before)
+        } catch InboxError.unverified {
+            if replacement.before != nil { attemptedRedactions[shot.writeID] = shot.masks }
+            throw InboxError.unverified
+        }
+    }
+
+    private func apply(
+        _ replacement: Replacement, editing: Bool, existing: StoredCapture?, reportID: UUID?, in context: ModelContext
+    ) throws -> StoredCapture {
+        let shot = replacement.shot
         let item: StoredCapture
         if editing {
             guard let existing else { throw InboxError.missing }
             guard existing.revision == shot.revision else { throw InboxError.changed }
             item = existing
-            try item.update(cleaned)
+            try item.update(shot)
+            if let png = replacement.png { item.content?.png = png }
         } else {
             guard existing == nil, shot.revision == nil else { throw InboxError.changed }
             if let reportID {
@@ -144,17 +184,29 @@ actor InboxStore {
                 else { throw InboxError.missing }
                 report.members.append(shot.id)
             }
-            item = try StoredCapture(cleaned)
+            item = try StoredCapture(shot, verifiedPNG: replacement.png)
             context.insert(item)
         }
         item.revision = shot.writeID
-        return try commit(item, shot: cleaned, in: context)
+        return item
     }
 
-    private func commit(_ item: StoredCapture, shot: Shot, in context: ModelContext) throws -> InboxSnapshot {
+    private func commit(
+        _ item: StoredCapture, shot: Shot, in context: ModelContext, before: RedactionJournal.State?
+    ) throws -> InboxSnapshot {
         let expected = try reports(context).map(\.summary)
         guard let png = item.content?.png, let notes = item.content?.annotations else { throw InboxError.image }
-        try context.save()
+        try Task.checkCancellation()
+        if let before {
+            let after = try RedactionJournal.State(id: shot.id, item: item, reports: expected)
+            try RedactionJournal(id: shot.id, before: before, after: after).begin(in: directory)
+        }
+        do {
+            try write(context)
+        } catch {
+            if before != nil { throw InboxError.unverified }
+            throw error
+        }
         do {
             let reader = try readback(directory)
             let result = try snapshot(reader)
@@ -162,31 +214,20 @@ actor InboxStore {
                 saved.content?.annotations == notes, saved.content?.png == png,
                 saved.pinCount == shot.pins.count, result.reports == expected
             else { throw InboxError.unverified }
+            if before != nil { try RedactionJournal.clear(in: directory) }
             return result
         } catch {
             unverified.insert(shot.writeID)
             throw InboxError.unverified
         }
     }
+}
 
-    private func verifyRetry(
-        _ item: StoredCapture, shot: Shot, editing: Bool, reportID: UUID?, in context: ModelContext
-    ) throws {
-        let saved = try item.open(thumbnail: false)
-        guard saved.pins == shot.pins, saved.marks == shot.marks, editing == (shot.revision != nil)
-        else { throw InboxError.changed }
-        if !editing {
-            let links = try reports(context).filter { $0.members.contains(shot.id) }.map(\.id)
-            guard links == [reportID].compactMap({ $0 }),
-                try StoredCapture(shot).content?.png == item.content?.png
-            else { throw InboxError.changed }
-        }
-    }
-
+extension InboxStore {
     func startReport(_ title: String, selection: Set<UUID>) throws -> (InboxSnapshot, UUID) {
         let lock = try LibraryLock(directory)
         defer { lock.release() }
-        let context = try context()
+        let context = try context(locked: true)
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw InboxError.title }
         let ids = try captures(context).reversed().map(\.id).filter(selection.contains)
@@ -201,7 +242,7 @@ actor InboxStore {
     func revise(_ original: ReportSummary, title: String, members: [UUID]) throws -> InboxSnapshot {
         let lock = try LibraryLock(directory)
         defer { lock.release() }
-        let context = try context()
+        let context = try context(locked: true)
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw InboxError.title }
         guard let report = try reports(context).first(where: { $0.id == original.id }),
@@ -218,7 +259,7 @@ actor InboxStore {
     func deleteReport(_ original: ReportSummary) throws -> InboxSnapshot {
         let lock = try LibraryLock(directory)
         defer { lock.release() }
-        let context = try context()
+        let context = try context(locked: true)
         guard let report = try reports(context).first(where: { $0.id == original.id }),
             report.summary == original
         else { throw ReviewError.changed }
@@ -235,7 +276,7 @@ actor InboxStore {
     private func removeCaptures(_ ids: Set<UUID>) throws -> InboxSnapshot {
         let lock = try LibraryLock(directory)
         defer { lock.release() }
-        let context = try context()
+        let context = try context(locked: true)
         for report in try reports(context) where !ids.isDisjoint(with: report.members) {
             report.members.removeAll(where: ids.contains)
         }

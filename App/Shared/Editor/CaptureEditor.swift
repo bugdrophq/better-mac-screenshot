@@ -14,7 +14,8 @@ struct CaptureEditor: View {
 
 private struct EditorWorkspace: View {
     @State private var editor: EditorSession
-    @State private var exporting = false
+    @State private var exporting: Shot?
+    @State private var exportFailure: String?
     let save: () -> Void
     let discard: () -> Void
     let practice: Bool
@@ -23,7 +24,11 @@ private struct EditorWorkspace: View {
 
     init(model: CaptureModel, save: @escaping () -> Void, discard: @escaping () -> Void, practice: Bool) {
         self.practice = practice
-        _editor = State(initialValue: EditorSession(model: model))
+        let session = EditorSession(model: model)
+        #if !PLAYGROUND
+            session.canRedact = !practice && model is InboxModel && model.draft.image != nil
+        #endif
+        _editor = State(initialValue: session)
         self.save = save
         self.discard = discard
     }
@@ -36,9 +41,22 @@ private struct EditorWorkspace: View {
                 EditorCanvas(editor: editor)
                 if model.inspector { EditorComments(editor: editor) }
             }
+            RedactionControls(editor: editor)
             toolbar
         }
-        .sheet(isPresented: $exporting) { PNGPreview(shot: model.draft, model: model).id(model.draft.writeID) }
+        .task(id: editor.validationKey) { await editor.validateMasks() }
+        .sheet(item: $exporting) { PNGPreview(shot: $0, model: model) }
+        .alert(
+            "Couldn’t export",
+            isPresented: Binding(
+                get: { exportFailure != nil }, set: { if !$0 { exportFailure = nil } }
+            )
+        ) {
+            Button("OK") { exportFailure = nil }
+        } message: {
+            Text(exportFailure ?? "")
+        }
+        .disabled(model.sharing)
         .onExitCommand {
             #if PLAYGROUND
                 editor.escape(discard: {})
@@ -73,13 +91,24 @@ private struct EditorWorkspace: View {
                 .accessibilityAddTraits(editor.viewport.fitting ? .isSelected : [])
                 .help("Fit to window (⌘0)")
             Spacer()
-            if !practice, model.draft.image != nil {
-                Button("Export PNG…") {
-                    editor.endNote()
-                    exporting = true
+            if editor.canRedact {
+                Button {
+                    if editor.redacting { editor.choose(.select) } else { editor.redact() }
+                } label: {
+                    Label("Redact", systemImage: "rectangle.fill")
+                        .labelStyle(.titleAndIcon)
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .background(palette.accent.opacity(editor.redacting ? 0.2 : 0.06), in: .capsule)
                 }
+                .help("Redact (X)")
+                .accessibilityAddTraits(editor.redacting ? .isSelected : [])
                 .disabled(editor.interaction != nil)
-                .keyboardShortcut("e")
+            }
+            if !practice, model.draft.image != nil {
+                Button(model.draft.masks.isEmpty ? "Export PNG…" : "Export Redacted PNG…", action: export)
+                    .labelStyle(.titleOnly)
+                    .disabled(!editor.canDeliver || (!model.draft.masks.isEmpty && model.draft.revision != nil))
+                    .keyboardShortcut("e")
             }
             Button("Comments", systemImage: "sidebar.right") { model.inspector.toggle() }
                 .foregroundStyle(model.inspector ? palette.accent : palette.ink)
@@ -92,6 +121,20 @@ private struct EditorWorkspace: View {
         .padding(.horizontal, 18)
         .frame(height: 44)
         .background(palette.surface)
+    }
+
+    private func export() {
+        guard !model.sharing, editor.canDeliver else { return }
+        editor.endNote()
+        let draft = model.draft
+        model.sharing = true
+        Task {
+            defer { model.sharing = false }
+            do {
+                let output = try await PNGRenderer().prepareExport(draft)
+                try await model.publish(output) { exporting = output }
+            } catch { exportFailure = error.localizedDescription }
+        }
     }
 
     private func actual() { editor.viewport.zoom(to: 1 / editor.viewport.backing) }
@@ -109,9 +152,12 @@ private struct EditorWorkspace: View {
                 }
                 .accessibilityLabel(tool.rawValue)
                 .help("\(tool.rawValue) (\(tool.key.uppercased()))")
-                .background(palette.accent.opacity(model.tool == tool ? 0.14 : 0), in: .rect(cornerRadius: 7))
-                .foregroundStyle(model.tool == tool ? palette.accent : palette.ink)
-                .accessibilityAddTraits(model.tool == tool ? .isSelected : [])
+                .background(
+                    palette.accent.opacity(!editor.redacting && model.tool == tool ? 0.14 : 0),
+                    in: .rect(cornerRadius: 7)
+                )
+                .foregroundStyle(!editor.redacting && model.tool == tool ? palette.accent : palette.ink)
+                .accessibilityAddTraits(!editor.redacting && model.tool == tool ? .isSelected : [])
             }
             styles
             Divider().frame(height: 18)
@@ -123,8 +169,9 @@ private struct EditorWorkspace: View {
             Button("Discard", action: discard)
             Button(practice ? "Save sample" : "Save") {
                 editor.endNote()
-                save()
+                if editor.canDeliver { save() }
             }
+            .disabled(!editor.canDeliver)
             .keyboardShortcut("s")
             .primaryAction(palette)
         }

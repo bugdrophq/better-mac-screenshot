@@ -181,6 +181,9 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         show()
         let alert = NSAlert()
         alert.messageText = "Discard unsaved changes and quit?"
+        if let message = model.discardMessage {
+            alert.informativeText = message
+        }
         alert.addButton(withTitle: "Keep Editing")
         alert.addButton(withTitle: "Discard and Quit").hasDestructiveAction = true
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel

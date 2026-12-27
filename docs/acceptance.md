@@ -41,6 +41,26 @@ Check the [signed upgrade](distribution.md#installation-acceptance) separately b
 - [ ] Add two numbered pins. Use Return, type, press Escape and move a pin with arrows and Shift–arrow. Check that arrows in text move the caret. Draw a stroke, arrow and rectangle, undo and redo, zoom, resize and reopen. Verify alignment with the same image details.
 - [ ] Preview with and without comments. Check the exported PNG dimensions and the test pasteboard. Ordinary annotations leave the underlying content in the library. Do not use them to hide sensitive data.
 
+## Permanent redaction
+
+Use synthetic secrets and compare the files with the [independent checker](../QA/README.md).
+Run native file panels and real capture only in an authorized, isolated build.
+
+- [ ] Draw a mask across an arrow and a numbered pin. Repeat in reverse order. Confirm
+  Save and export stay blocked until all overlapping items are resolved. Move the arrow,
+  remove the pin and note, then undo and redo. Check the remaining comments and numbers.
+- [ ] Interrupt a resize by switching away, then click the unchanged mask. Save and
+  export must stay blocked until a new rectangle is drawn or the interruption is cancelled.
+- [ ] Link one capture to two reports. Cancel permanent Save, then retry and confirm the
+  link count. Reopen both reports after relaunch. Remove the remaining marks and verify
+  the black pixels remain. Inspect thumbnails, pasted pixels, dragged files, embedded PDF
+  images and Markdown links. No older pending transfer should still be available.
+- [ ] Try a new capture with **Export Redacted PNG…**. Cancel the panel, retry, then
+  discard. Expect one sanitized file and no new inbox item. Repeat with Save and expect
+  exactly one new item. A reopened image must be saved before sharing a redaction.
+- [ ] Exercise failed readback and restart recovery in storage tests. If recovery cannot
+  verify a save, both Discard and Quit must warn that the saved version is unknown.
+
 ## Export comment callouts
 
 - [ ] Open PNG Preview with three notes. Confirm **Include comments** starts off. Enable it and check the Feedback Card title, count, margin notes and corresponding numbered pins.

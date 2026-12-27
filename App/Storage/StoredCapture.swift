@@ -31,8 +31,8 @@ final class StoredCapture {
         )
     }
 
-    init(_ shot: Shot) throws {
-        guard let image = shot.image else { throw InboxError.image }
+    init(_ shot: Shot, verifiedPNG: Data? = nil) throws {
+        guard let image = shot.image, shot.masks.isEmpty, !shot.redactionInterrupted else { throw InboxError.image }
         id = shot.id
         capturedAt = shot.capturedAt
         region = shot.desktopRegion
@@ -40,7 +40,7 @@ final class StoredCapture {
         height = image.height
         revision = UUID()
         pinCount = shot.pins.count
-        content = try CaptureContent(image: image, shot: shot)
+        content = try CaptureContent(image: image, shot: shot, verifiedPNG: verifiedPNG)
     }
 
     func update(_ shot: Shot) throws {
@@ -75,14 +75,18 @@ final class CaptureContent {
     @Attribute(.externalStorage) var png: Data
     var annotations: Data
 
-    init(image: CGImage, shot: Shot) throws {
+    init(image: CGImage, shot: Shot, verifiedPNG: Data?) throws {
+        png = try verifiedPNG ?? Self.originalPNG(image)
+        annotations = try Self.encode(shot)
+    }
+
+    private static func originalPNG(_ image: CGImage) throws -> Data {
         let buffer = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(buffer, UTType.png.identifier as CFString, 1, nil)
         else { throw InboxError.image }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { throw InboxError.image }
-        png = buffer as Data
-        annotations = try Self.encode(shot)
+        return buffer as Data
     }
 
     static func encode(_ shot: Shot) throws -> Data {
