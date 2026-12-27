@@ -27,19 +27,40 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         }
         return InboxModel()
     }()
+    private var session: LibraryLock?
     private var window: NSWindow?
     private var localKeys: Any?
+
+    private func claimSession() -> Bool {
+        // Only one UI process may own the temporary attachments for this library.
+        // A second launch must never recover an active drag as an abandoned one.
+        do {
+            session = try LibraryLock(model.store.directory.appending(path: ".ui-session"))
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = "Can’t open another inbox. Check for an existing window or a storage error."
+            alert.runModal()
+            NSApp.terminate(nil)
+            return false
+        }
+        return true
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
             ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == nil
         else { return }
+        guard claimSession() else { return }
         let onboarding = FixtureSession.id == nil || CommandLine.arguments.contains("--welcome")
         if onboarding, let defaults = FixtureSession.preferences, !model.editing {
             model.welcome = WelcomeState(preferences: defaults)
             model.live.access.rememberRequests(in: defaults)
         }
-        Task { await TransferFiles.shared.resumeCleanup() }
+        Task {
+            do { try await TransferFiles.shared.resumeCleanup() } catch {
+                model.problem = "Temporary attachments couldn’t be cleaned up. Check available disk access."
+            }
+        }
         NSApp.setActivationPolicy(.regular)
         #if FIXTURE_ONLY
             FixtureWindows.configureAppearance()
@@ -99,6 +120,8 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        session?.release()
+        session = nil
         if let localKeys { NSEvent.removeMonitor(localKeys) }
     }
 
@@ -141,7 +164,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        guard !model.working else { return false }
+        guard !model.working, !model.sharing else { return false }
         if let practice = model.welcome?.practice, practice.editor.editing {
             practice.confirmDiscard = true
         } else if model.editing {
@@ -153,7 +176,7 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard !model.working, !model.sharing else { return .terminateCancel }
+        guard !model.working, !model.sharing || DragCompletion.quitting else { return .terminateCancel }
         guard model.editing || model.welcome?.practice?.editor.editing == true else { return .terminateNow }
         show()
         let alert = NSAlert()

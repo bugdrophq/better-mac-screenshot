@@ -15,9 +15,9 @@ extension ReportReviewTests {
         let url = try await model.store.dragPNG(item, files: files)
         let copy = try await model.store.dragPNG(item, files: files)
         #expect(url != copy)
-        await files.finish(copy, accepted: false)
+        try await files.finish(copy, accepted: false)
         #expect(!FileManager.default.fileExists(atPath: copy.path))
-        await files.finish(url, accepted: true)
+        try await files.finish(url, accepted: true)
         let shot = try await model.store.open(item.id)
         let rendered = try await PNGRenderer().render(shot, request: .marksOnly)
         #expect(try Data(contentsOf: url) == rendered.data)
@@ -26,7 +26,7 @@ extension ReportReviewTests {
         await #expect(throws: InboxError.self) { try await model.store.dragPNG(item, files: files) }
         #expect(try Data(contentsOf: url) == rendered.data)
         let next = TransferFiles(parent: directory)
-        await next.resumeCleanup(now: .now.addingTimeInterval(700))
+        try await next.resumeCleanup(now: .now.addingTimeInterval(700))
         #expect(!FileManager.default.fileExists(atPath: url.path))
         _ = try await model.store.open(item.id)
     }
@@ -35,10 +35,14 @@ extension ReportReviewTests {
     func failedTransfer() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let files = TransferFiles(parent: directory)
-        await #expect(throws: CocoaError.self) { try await files.stage(Data(), filename: "../test.png") }
+        await #expect(throws: CocoaError.self) {
+            try await files.stage(Data(), filename: "../test.png", ticket: files.ticket([]))
+        }
         try Data([1]).write(to: directory)
-        await #expect(throws: CocoaError.self) { try await files.stage(Data(), filename: "test.png") }
-        await files.finish(directory, accepted: false)
+        await #expect(throws: CocoaError.self) {
+            try await files.stage(Data(), filename: "test.png", ticket: files.ticket([]))
+        }
+        try await files.finish(directory, accepted: false)
         #expect(try Data(contentsOf: directory) == Data([1]))
     }
 }
@@ -96,17 +100,17 @@ extension ReportReviewTests {
         let pdf = try await PDFRenderer().render(review)
         let files = TransferFiles(parent: directory)
         let url = try await pdf.stage(in: model.store, files: files)
-        await files.finish(url, accepted: true)
+        try await files.finish(url, accepted: true)
         _ = try await model.store.delete([review.pages[0].id])
         await #expect(throws: ReviewError.self) { try await pdf.stage(in: model.store, files: files) }
         let restarted = TransferFiles(parent: directory)
-        await restarted.resumeCleanup(now: .now.addingTimeInterval(540))
+        try await restarted.resumeCleanup(now: .now.addingTimeInterval(540))
         let data = try Data(contentsOf: url)
         #expect(data == pdf.data)
         let document = try #require(PDFDocument(data: data))
         #expect(document.pageCount == 2)
         #expect(document.string?.contains("Excluded") == false)
-        await restarted.resumeCleanup(now: .now.addingTimeInterval(660))
+        try await restarted.resumeCleanup(now: .now.addingTimeInterval(660))
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 }

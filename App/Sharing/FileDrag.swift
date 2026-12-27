@@ -12,6 +12,7 @@ struct FileDrag: View {
     @State private var failure: String?
     @State private var attempt = 0
     @State private var active = false
+    @State private var paused = false
 
     var body: some View {
         Group {
@@ -22,7 +23,9 @@ struct FileDrag: View {
                         active = true
                         started()
                     },
+                    paused: { paused = true },
                     ended: { accepted in
+                        paused = false
                         ready = nil
                         active = false
                         ended(accepted)
@@ -38,10 +41,17 @@ struct FileDrag: View {
                     .padding(4).background(.regularMaterial, in: .circle)
             }
         }
+        .overlay {
+            if paused {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .accessibilityLabel("Retrying attachment cleanup. Sharing paused.")
+                    .help("Retrying attachment cleanup. Sharing paused.")
+            }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: attempt) { await load() }
         .onDisappear {
-            if !active, let ready { Task { await TransferFiles.shared.finish(ready, accepted: false) } }
+            if !active, let ready { Task { await TransferFiles.shared.abandon(ready) } }
             ready = nil
         }
     }
@@ -52,7 +62,7 @@ struct FileDrag: View {
         do {
             let url = try await prepare()
             if Task.isCancelled {
-                await TransferFiles.shared.finish(url, accepted: false)
+                await TransferFiles.shared.abandon(url)
             } else {
                 ready = url
             }
@@ -68,6 +78,7 @@ private struct NativeDrag: NSViewRepresentable {
     let valid: @MainActor () -> Bool
     let clicked: @MainActor () -> Void
     let began: @MainActor () -> Void
+    let paused: @MainActor () -> Void
     let ended: @MainActor (Bool) -> Void
 
     func makeNSView(context: Context) -> Source { Source() }
@@ -102,6 +113,10 @@ private struct NativeDrag: NSViewRepresentable {
             guard hypot(delta.x - origin.x, delta.y - origin.y) >= 3 else { return }
             self.origin = nil
             guard actions.valid() else { return }
+            guard TransferFiles.shared.claims.begin(actions.url) else {
+                actions.ended(false)
+                return
+            }
             active = actions
             let item = NSDraggingItem(pasteboardWriter: actions.url as NSURL)
             let icon = NSWorkspace.shared.icon(forFile: actions.url.path)
@@ -119,10 +134,50 @@ private struct NativeDrag: NSViewRepresentable {
             _ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation
         ) {
             guard let active else { return }
-            self.active = nil
             let accepted = operation.contains(.copy)
-            Task { await TransferFiles.shared.finish(active.url, accepted: accepted) }
-            active.ended(accepted)
+            Task {
+                await DragCompletion.finish {
+                    try await TransferFiles.shared.finish(active.url, accepted: accepted)
+                } paused: {
+                    active.paused()
+                    DragCompletion.offerRecovery()
+                } ended: {
+                    self.active = nil
+                    active.ended(accepted)
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+enum DragCompletion {
+    private(set) static var quitting = false
+
+    static func finish(
+        _ finalize: () async throws -> Void, paused: () -> Void, ended: () -> Void
+    ) async {
+        while true {
+            do {
+                try await finalize()
+                ended()
+                return
+            } catch {
+                paused()
+            }
+        }
+    }
+
+    static func offerRecovery() {
+        let alert = NSAlert()
+        alert.messageText = "Couldn’t finish the attachment"
+        alert.informativeText = "Sharing is paused. Retry or quit to clean up unused files on next launch."
+        alert.addButton(withTitle: "Retry")
+        alert.addButton(withTitle: "Quit")
+        if alert.runModal() == .alertSecondButtonReturn {
+            quitting = true
+            NSApp.terminate(nil)
+            quitting = false
         }
     }
 }

@@ -24,7 +24,7 @@ struct InboxSnapshot: Sendable {
 
 /// Each operation owns one context. Failed writes leave no pending edits in the next operation.
 actor InboxStore {
-    private let directory: URL
+    let directory: URL
     private let readback: @Sendable (URL) throws -> ModelContext
     private var unverified = Set<UUID>()
 
@@ -95,7 +95,16 @@ actor InboxStore {
         return try item.open(thumbnail: thumbnail)
     }
 
-    func save(_ shot: Shot, editing: Bool, reportID: UUID?) throws -> InboxSnapshot {
+    func save(
+        _ shot: Shot, editing: Bool, reportID: UUID?, files: TransferFiles = .shared
+    ) async throws -> InboxSnapshot {
+        guard editing else { return try persist(shot, editing: false, reportID: reportID) }
+        return try await files.modifying([shot.id]) {
+            try await self.persist(shot, editing: true, reportID: reportID)
+        }
+    }
+
+    private func persist(_ shot: Shot, editing: Bool, reportID: UUID?) throws -> InboxSnapshot {
         let lock = try LibraryLock(directory)
         defer { lock.release() }
         let context = try context()
@@ -208,7 +217,11 @@ actor InboxStore {
         return result
     }
 
-    func delete(_ ids: Set<UUID>) throws -> InboxSnapshot {
+    func delete(_ ids: Set<UUID>, files: TransferFiles = .shared) async throws -> InboxSnapshot {
+        try await files.modifying(ids) { try await self.removeCaptures(ids) }
+    }
+
+    private func removeCaptures(_ ids: Set<UUID>) throws -> InboxSnapshot {
         let lock = try LibraryLock(directory)
         defer { lock.release() }
         let context = try context()

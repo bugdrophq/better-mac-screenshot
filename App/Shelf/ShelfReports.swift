@@ -21,7 +21,7 @@ struct ShelfReports: View {
                         started: { model.sharing = true },
                         ended: model.shelf.finishDrag)
                 }
-                .id(pdf.version.report.id)
+                .id(pdf.version)
             } else if let report = model.snapshot.reports.first {
                 Button {
                     model.shelf.showInbox(report: report)

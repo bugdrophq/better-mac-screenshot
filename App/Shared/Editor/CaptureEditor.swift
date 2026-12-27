@@ -38,7 +38,7 @@ private struct EditorWorkspace: View {
             }
             toolbar
         }
-        .sheet(isPresented: $exporting) { PNGPreview(shot: model.draft) }
+        .sheet(isPresented: $exporting) { PNGPreview(shot: model.draft, model: model).id(model.draft.writeID) }
         .onExitCommand {
             #if PLAYGROUND
                 editor.escape(discard: {})
