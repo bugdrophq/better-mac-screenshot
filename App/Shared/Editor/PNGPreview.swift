@@ -32,7 +32,7 @@ struct PNGPreview: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                Text("PNG Preview").font(.title2.bold())
+                Text(shot.previewMasks.isEmpty ? "PNG Preview" : "Redacted PNG Preview").font(.title2.bold())
                 Spacer()
                 if !shot.commentedPins.isEmpty {
                     if comments {
@@ -72,8 +72,10 @@ struct PNGPreview: View {
                 }
                 Spacer()
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Copy PNG", action: copy)
-                    .keyboardShortcut("c").disabled(result == nil)
+                if shot.previewMasks.isEmpty {
+                    Button("Copy PNG", action: copy)
+                        .keyboardShortcut("c").disabled(result == nil)
+                }
                 Button("Save PNG…", action: save)
                     .keyboardShortcut(.defaultAction).disabled(result == nil)
             }
@@ -135,7 +137,7 @@ struct PNGPreview: View {
     private func save() { deliver(copy: false) }
 
     private func deliver(copy: Bool) {
-        guard let result, saving == nil, !model.sharing else { return }
+        guard let result, saving == nil, !model.sharing, !copy || shot.previewMasks.isEmpty else { return }
         let token = generation
         let key = request
         status = nil

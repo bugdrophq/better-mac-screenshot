@@ -14,7 +14,8 @@ struct CaptureEditor: View {
 
 private struct EditorWorkspace: View {
     @State private var editor: EditorSession
-    @State private var exporting = false
+    @State private var exporting: Shot?
+    @State private var exportFailure: String?
     let save: () -> Void
     let discard: () -> Void
     let practice: Bool
@@ -38,7 +39,18 @@ private struct EditorWorkspace: View {
             }
             toolbar
         }
-        .sheet(isPresented: $exporting) { PNGPreview(shot: model.draft, model: model).id(model.draft.writeID) }
+        .sheet(item: $exporting) { PNGPreview(shot: $0, model: model) }
+        .alert(
+            "Couldn’t export",
+            isPresented: Binding(
+                get: { exportFailure != nil }, set: { if !$0 { exportFailure = nil } }
+            )
+        ) {
+            Button("OK") { exportFailure = nil }
+        } message: {
+            Text(exportFailure ?? "")
+        }
+        .disabled(model.sharing)
         .onExitCommand {
             #if PLAYGROUND
                 editor.escape(discard: {})
@@ -74,12 +86,10 @@ private struct EditorWorkspace: View {
                 .help("Fit to window (⌘0)")
             Spacer()
             if !practice, model.draft.image != nil {
-                Button("Export PNG…") {
-                    editor.endNote()
-                    exporting = true
-                }
-                .disabled(editor.interaction != nil)
-                .keyboardShortcut("e")
+                Button(model.draft.masks.isEmpty ? "Export PNG…" : "Export Redacted PNG…", action: export)
+                    .labelStyle(.titleOnly)
+                    .disabled(editor.interaction != nil)
+                    .keyboardShortcut("e")
             }
             Button("Comments", systemImage: "sidebar.right") { model.inspector.toggle() }
                 .foregroundStyle(model.inspector ? palette.accent : palette.ink)
@@ -92,6 +102,20 @@ private struct EditorWorkspace: View {
         .padding(.horizontal, 18)
         .frame(height: 44)
         .background(palette.surface)
+    }
+
+    private func export() {
+        guard !model.sharing, editor.interaction == nil else { return }
+        editor.endNote()
+        let draft = model.draft
+        model.sharing = true
+        Task {
+            defer { model.sharing = false }
+            do {
+                let output = try await PNGRenderer().prepareExport(draft)
+                try await model.publish(output) { exporting = output }
+            } catch { exportFailure = error.localizedDescription }
+        }
     }
 
     private func actual() { editor.viewport.zoom(to: 1 / editor.viewport.backing) }
