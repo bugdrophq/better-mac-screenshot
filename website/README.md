@@ -45,8 +45,9 @@ orientations and read the PDF and Markdown examples before publishing.
 - Keep the V4 poster, walkthrough and inline thumbnail with the release.
 - Keep the visible report, PDF pages, ZIP and Markdown text in sync. The ZIP contains a
   Markdown file with two relative PNG links. Test the extracted folder offline.
-- The gallery images use fictional RIVER data. They are offscreen Light renders from the beta.3
-  sources at `1a892b2` and sample exports, encoded as lossless WebP for the web. Capture uses
+- The gallery uses fictional RIVER data and lossless WebP. Annotate shows a Light mode
+  editor render from `1821216` with a pending redaction, an arrow and a box. The other
+  images use beta.3 sources at `1a892b2` and sample exports. Capture uses
   the app overlay over a simulated browser. Share combines the shelf and two report pages.
   The logo uses the app icon artwork. Space Grotesk is bundled with its OFL license.
 - The sharing image is a 1200 × 630 rendering of the headline and Annotate view. Refresh it

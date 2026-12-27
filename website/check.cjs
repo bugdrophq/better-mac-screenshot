@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const url = "http://127.0.0.1:49512/";
 
 const releases = "https://github.com/bugdrophq/better-mac-screenshot/releases";
-const tag = "v0.1.0-beta.3";
+const tag = "v0.1.0-beta.4";
 const dmg = releases + "/download/" + tag + "/BetterScreenshot.dmg";
 const buttons = ["header .beta", "#top .cta", "#download .cta"];
 
@@ -15,10 +15,9 @@ async function checkLinks(page) {
     assert(await link.isVisible(), selector);
     assert.equal(await link.getAttribute("href"), dmg);
   }
-  assert.equal(
-    await page.locator(`#download a[href="${releases}/tag/${tag}"]`).count(),
-    1,
-  );
+  const notes = page.locator(`#download a[href="${releases}/tag/${tag}"]`);
+  assert.equal(await notes.count(), 1);
+  assert.equal(await notes.innerText(), "Beta 4 notes");
   assert.equal(
     await page.locator(`#download a[href="${dmg}.sha256"]`).count(),
     1,
@@ -137,7 +136,11 @@ async function verify(browser) {
   const issues = [];
   page.on("pageerror", (e) => issues.push(e.message));
   page.on("response", (r) => {
-    if (!r.ok() || new URL(r.url()).origin !== new URL(url).origin) issues.push(r.url());
+    // WebKit can surface a successful cache revalidation as HTTP 304.
+    const local = new URL(r.url()).origin === new URL(url).origin;
+    if (!local || (!r.ok() && r.status() !== 304)) {
+      issues.push(r.status() + " " + r.url());
+    }
   });
   await page.goto(url);
   await page.locator("#features .cycle").waitFor();
@@ -214,6 +217,25 @@ async function verify(browser) {
             document.querySelector("dialog").clientWidth,
         ),
       );
+      if (key === "annotate") {
+        const caption = await page.locator("#caption").innerText();
+        assert.match(caption, /permanently redact private details/i);
+        assert.equal(await page.locator(".gallery p").innerText(), caption);
+        const editor = page.locator(".gallery .annotate");
+        assert.match(await editor.getAttribute("alt"), /blacked-out email address/i);
+        assert.deepEqual(
+          await editor.evaluate((i) => [i.naturalWidth, i.naturalHeight]),
+          [1520, 1048],
+        );
+        for (const selector of ["#caption", ".gallery p"]) {
+          assert(
+            await page.locator(selector).evaluate(
+              (p) => p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1,
+            ),
+            "Clipped annotation caption at " + width,
+          );
+        }
+      }
       if (key === "card") {
         await page.focus(".cardlink");
         await page.keyboard.press("Enter");
