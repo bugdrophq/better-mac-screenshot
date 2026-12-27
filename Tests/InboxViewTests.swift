@@ -59,3 +59,38 @@ extension ReportReviewTests {
         #expect(model.palette.accent == (dark ? Palette.green : Palette.coral))
     }
 }
+
+extension InboxStoreTests {
+    @MainActor
+    @Test("A reused Edit action opens only the current single visible selection")
+    func editCurrentSelection() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = InboxStore(directory: directory)
+        let first = try shot()
+        let second = try shot(region: true)
+        _ = try await store.save(first, editing: false, reportID: nil)
+        _ = try await store.save(second, editing: false, reportID: nil)
+        let (_, report) = try await store.startReport("One member", selection: [first.id])
+        let model = InboxModel(store: store)
+        await model.load()
+        model.selection = [first.id]
+        let edit = model.openSelection
+        model.selection = [second.id]
+        await edit()
+        #expect(model.editing && model.draft.id == second.id)
+        model.discard()
+
+        for invalid: Set<UUID> in [[], [first.id, second.id], [UUID()]] {
+            model.selection = invalid
+            await edit()
+            #expect(!model.editing)
+        }
+        model.browse(report)
+        model.selection = [second.id]
+        await edit()
+        #expect(!model.editing)
+        model.selection = [first.id]
+        await edit()
+        #expect(model.editing && model.draft.id == first.id)
+    }
+}

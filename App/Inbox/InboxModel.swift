@@ -93,6 +93,12 @@ final class InboxModel: CaptureModel {
         }
     }
 
+    // SwiftUI can reuse a Return shortcut after the selected row changes.
+    func openSelection() async {
+        guard selection.count == 1, let id = selection.first, visible.contains(where: { $0.id == id }) else { return }
+        await open(id)
+    }
+
     func open(_ id: UUID) async {
         guard !preventsCapture, !live.busy else { return }
         working = true

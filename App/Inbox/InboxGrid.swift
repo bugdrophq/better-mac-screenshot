@@ -102,7 +102,7 @@ struct InboxGrid: View {
                                 .id(item.revision)
                             }
                     }
-                    Button("Edit") { Task { await model.open(id) } }
+                    Button("Edit") { Task { await model.openSelection() } }
                         .keyboardShortcut(.return, modifiers: [])
                 }
                 Button("Create Report") { model.showReport = true }

@@ -46,6 +46,9 @@ Check the [signed upgrade](distribution.md#installation-acceptance) separately b
 Use synthetic secrets and compare the files with the [independent checker](../QA/README.md).
 Run native file panels and real capture only in an authorized, isolated build.
 
+- [ ] With two visibly different screenshots, select A, then B without clearing the selection.
+  Press Return and verify B opens. Save a redaction, relaunch and check only B changed.
+  Reverse the order, repeat in a report and compare with clicking Edit.
 - [ ] Draw a mask across an arrow and a numbered pin. Repeat in reverse order. Confirm
   Save and export stay blocked until all overlapping items are resolved. Move the arrow,
   remove the pin and note, then undo and redo. Check the remaining comments and numbers.
