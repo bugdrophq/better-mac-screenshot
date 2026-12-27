@@ -9,7 +9,7 @@ struct ReportImage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let shot {
+            if let shot, shot.revision == item.revision {
                 GeometryReader { proxy in
                     let scale = min(proxy.size.width / shot.crop.width, proxy.size.height / shot.crop.height)
                     ShotArtwork(shot: shot, scale: scale)
@@ -38,7 +38,7 @@ struct ReportImage: View {
             shot = nil
             failed = false
             do {
-                let image = try await store.open(item.id, thumbnail: small)
+                let image = try await store.open(item, thumbnail: small)
                 try Task.checkCancellation()
                 shot = image
             } catch {

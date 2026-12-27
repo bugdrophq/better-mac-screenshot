@@ -64,7 +64,7 @@ struct InboxCard: View {
         thumbnail = nil
         unavailable = false
         do {
-            let shot = try await store.open(item.id, thumbnail: true)
+            let shot = try await store.open(item, thumbnail: true)
             try Task.checkCancellation()
             thumbnail = shot
         } catch {
@@ -77,7 +77,7 @@ struct InboxCard: View {
             ZStack {
                 if unavailable {
                     Label("Preview unavailable", systemImage: "photo.badge.exclamationmark")
-                } else if let thumbnail {
+                } else if let thumbnail, thumbnail.revision == item.revision {
                     let scale = min(proxy.size.width / thumbnail.crop.width, proxy.size.height / thumbnail.crop.height)
                     ShotArtwork(shot: thumbnail, scale: scale)
                         .allowsHitTesting(false)

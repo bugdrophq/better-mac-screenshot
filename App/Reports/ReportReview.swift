@@ -1,7 +1,7 @@
 import Foundation
 import ImageIO
 
-struct ReportVersion: Sendable {
+struct ReportVersion: Sendable, Hashable {
     let report: ReportSummary
     let revisions: [UUID]
 

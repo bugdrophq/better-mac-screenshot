@@ -13,7 +13,7 @@ struct ShelfShot: View {
             VStack(spacing: 6) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 7).fill(model.palette.ink.opacity(0.06))
-                    if let shot {
+                    if let shot, shot.revision == item.revision {
                         ShelfArtwork(model: model, shot: shot)
                     } else if unavailable {
                         Image(systemName: "exclamationmark.triangle")
@@ -41,7 +41,7 @@ struct ShelfShot: View {
         }
         .task {
             do {
-                shot = try await model.store.open(item.id, thumbnail: true)
+                shot = try await model.store.open(item, thumbnail: true)
             } catch {
                 if !Task.isCancelled { unavailable = true }
             }

@@ -80,6 +80,8 @@ extension InboxStore {
             }
             try Task.checkCancellation()
             try write(Data(review.markdown.utf8), stage.appending(path: "report.md"))
+            let lock = try LibraryLock(directory)
+            defer { lock.release() }
             try review.version.validate(load())
             return try publish(stage, in: parent, named: review.folderName)
         } catch {

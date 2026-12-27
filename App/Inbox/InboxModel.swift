@@ -10,6 +10,7 @@ final class InboxModel: CaptureModel {
     private(set) var snapshot = InboxSnapshot() {
         didSet {
             if let pdf, !pdf.matches(snapshot) { self.pdf = nil }
+            if let review, (try? review.version.validate(snapshot)) == nil { closeReview() }
         }
     }
     private(set) var pdf: ReportPDF?
@@ -49,6 +50,13 @@ final class InboxModel: CaptureModel {
             || showReport
             || confirmDelete || confirmDiscard
             || confirmDeleteReport || problem != nil
+    }
+
+    override func publish(_ shot: Shot, perform: @MainActor () async throws -> Void) async throws {
+        let lock = try await store.lockForPublication(shot)
+        defer { lock?.release() }
+        guard !working else { throw InboxError.busy }
+        try await super.publish(shot, perform: perform)
     }
 
     override func prepareForCapture() {
@@ -135,6 +143,7 @@ final class InboxModel: CaptureModel {
     }
 
     func discard() {
+        guard !working, !sharing else { return }
         closeEditor()
         shelf.resume()
     }
@@ -150,7 +159,7 @@ final class InboxModel: CaptureModel {
 
 extension InboxModel {
     func startReport(_ title: String) async {
-        guard !working else { return }
+        guard !working, !sharing else { return }
         working = true
         defer { working = false }
         do {
@@ -168,7 +177,7 @@ extension InboxModel {
     }
 
     func revise(_ report: ReportSummary, members: [UUID], title: String? = nil) async {
-        guard !working, !editing, !live.busy, filterID == report.id else { return }
+        guard !sharing, !working, !editing, !live.busy, filterID == report.id else { return }
         working = true
         defer { working = false }
         do {
@@ -230,7 +239,7 @@ extension InboxModel {
     }
 
     func exportReport(to parent: URL) {
-        guard let review, !working else { return }
+        guard let review, !working, !sharing else { return }
         working = true
         exportedFolder = nil
         exportTask = Task {
@@ -274,7 +283,7 @@ extension InboxModel {
     }
 
     func deleteSelection() async {
-        guard filterID == nil, !working, !selection.isEmpty else { return }
+        guard filterID == nil, !working, !sharing, !selection.isEmpty else { return }
         working = true
         defer { working = false }
         do {

@@ -71,7 +71,7 @@ struct SavedThumbnail: View {
     private var preview: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 7).fill(model.palette.ink.opacity(0.06))
-            if let shot {
+            if let shot, shot.revision == item.revision {
                 ShotArtwork(shot: shot, scale: min(156 / shot.crop.width, previewHeight / shot.crop.height))
                     .environment(model as CaptureModel)
                     .accessibilityHidden(true)
@@ -85,7 +85,7 @@ struct SavedThumbnail: View {
 
     private func load() async {
         do {
-            shot = try await model.store.open(item.id, thumbnail: true)
+            shot = try await model.store.open(item, thumbnail: true)
         } catch {
             if !Task.isCancelled { failed = true }
         }

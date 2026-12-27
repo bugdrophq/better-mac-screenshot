@@ -22,7 +22,9 @@ struct PDFPreview: View {
                             FileDrag(
                                 label: "Drag reviewed PDF",
                                 prepare: { try await result.stage(in: model.store) },
-                                valid: { !model.sharing && result.matches(model.snapshot) },
+                                valid: {
+                                    !model.sharing && !model.working && !model.editing && result.matches(model.snapshot)
+                                },
                                 started: { model.sharing = true }, ended: { _ in model.sharing = false })
                         }
                 }

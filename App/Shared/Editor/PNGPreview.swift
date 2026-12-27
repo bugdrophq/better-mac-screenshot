@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 struct PNGPreview: View {
     let shot: Shot
+    let model: CaptureModel
+    @State private var generation = UUID()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @State private var style = FeedbackPreferences.shared.style
@@ -80,6 +82,7 @@ struct PNGPreview: View {
         .frame(minWidth: 660, idealWidth: 820, minHeight: 460, idealHeight: 550)
         .disabled(saving != nil)
         .interactiveDismissDisabled(saving != nil)
+        .onDisappear { generation = UUID() }
         .task(id: request) { [request] in await render(request) }
     }
 
@@ -106,6 +109,8 @@ struct PNGPreview: View {
     }
 
     private func render(_ key: PNGRenderer.Request) async {
+        let token = UUID()
+        generation = token
         if display == nil {
             rendered = nil
             completed = nil
@@ -115,43 +120,51 @@ struct PNGPreview: View {
         do {
             let png = try await renderer.render(shot, request: key)
             try Task.checkCancellation()
-            guard request == key else { return }
+            guard request == key, generation == token else { return }
             completed = key
             rendered = png
         } catch {
-            guard !Task.isCancelled, request == key else { return }
+            guard !Task.isCancelled, generation == token, request == key else { return }
             completed = nil
             rendered = nil
             problem = error.localizedDescription
         }
     }
 
-    private func copy() {
-        guard let result else { return }
-        let board = FixtureSession.pasteboard
-        board.clearContents()
-        problem = nil
-        status = nil
-        if board.setData(result.data, forType: .png) {
-            status = "Copied"
-        } else {
-            problem = "Couldn’t copy the PNG."
-        }
-    }
+    private func copy() { deliver(copy: true) }
+    private func save() { deliver(copy: false) }
 
-    private func save() {
-        guard let result else { return }
+    private func deliver(copy: Bool) {
+        guard let result, saving == nil, !model.sharing else { return }
+        let token = generation
+        let key = request
         status = nil
         problem = nil
-        saving = request
+        saving = key
+        model.sharing = true
         Task {
-            defer { saving = nil }
-            guard let url = await destination() else { return }
+            defer {
+                saving = nil
+                model.sharing = false
+            }
             do {
-                try await result.write(to: url, createParent: FixtureSession.id != nil)
-                status = "Saved"
+                let url = copy ? nil : await destination()
+                guard copy || url != nil else { return }
+                try await model.publish(shot) {
+                    try Task.checkCancellation()
+                    guard generation == token, completed == key else { throw CocoaError(.fileReadUnknown) }
+                    if let url {
+                        try await result.write(to: url, createParent: FixtureSession.id != nil)
+                        status = "Saved"
+                    } else {
+                        let board = FixtureSession.pasteboard
+                        board.clearContents()
+                        guard board.setData(result.data, forType: .png) else { throw CocoaError(.fileWriteUnknown) }
+                        status = "Copied"
+                    }
+                }
             } catch {
-                problem = "Couldn’t save the PNG. \(error.localizedDescription)"
+                problem = "Couldn’t share the PNG. \(error.localizedDescription)"
             }
         }
     }

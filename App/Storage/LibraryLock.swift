@@ -21,3 +21,18 @@ struct LibraryLock {
         close(descriptor)
     }
 }
+
+extension InboxStore {
+    func lockForPublication(_ shot: Shot) throws -> LibraryLock? {
+        guard let revision = shot.revision else { return nil }
+        let lock = try LibraryLock(directory)
+        do {
+            guard try load().captures.contains(where: { $0.id == shot.id && $0.revision == revision })
+            else { throw InboxError.changed }
+            return lock
+        } catch {
+            lock.release()
+            throw error
+        }
+    }
+}

@@ -12,14 +12,15 @@ struct ReportPDF: Sendable {
     }
 
     func stage(in store: InboxStore, files: TransferFiles = .shared) async throws -> URL {
+        let ticket = try await files.ticket(Set(version.report.members))
         try version.validate(await store.load())
-        let url = try await files.stage(data, filename: filename)
+        let url = try await files.stage(data, filename: filename, ticket: ticket)
         do {
             try Task.checkCancellation()
             try version.validate(await store.load())
             return url
         } catch {
-            await files.finish(url, accepted: false)
+            try await files.revoke(url)
             throw error
         }
     }

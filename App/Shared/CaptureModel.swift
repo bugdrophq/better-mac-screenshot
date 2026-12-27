@@ -48,6 +48,13 @@ class CaptureModel {
     func selectionDidStop() {}
     func revealEditor() {}
 
+    func publish(_ shot: Shot, perform: @MainActor () async throws -> Void) async throws {
+        guard editing, shot.id == draft.id, shot.writeID == draft.writeID, shot.revision == draft.revision,
+            shot.pins == draft.pins, shot.marks == draft.marks
+        else { throw CocoaError(.fileReadUnknown) }
+        try await perform()
+    }
+
     func edit(_ shot: Shot) {
         editing = true
         draft = shot
