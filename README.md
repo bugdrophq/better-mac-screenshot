@@ -47,8 +47,11 @@ a previous request, **Request Again** is available once on a new launch.
 - Screenshots and comments stay in the local inbox on your Mac. Better Screenshot
   takes still images and records no audio. It does not upload your library.
   Check the destination before you copy, drag or export a file.
-- **Annotations do not redact pixels.** The inbox keeps the original image.
-  Exclude sensitive information from the capture and inspect the export before sharing.
+- **Beta 3 keeps the original screenshot.** Drawing over a secret leaves the
+  original pixels in the inbox. Keep sensitive details out of the capture.
+- In builds with [Redact](#permanent-redaction), **Save & Redact** permanently
+  replaces the covered pixels. Ordinary drawing tools leave them intact.
+  Check comments, report titles and earlier copies separately.
 - Keep a region on one display. The universal build includes Apple silicon and
   Intel code. We have tested on Apple silicon only.
 
@@ -114,7 +117,10 @@ Select a draft in **Reports**. Open **Report Actions** (•••) beside
 its title to rename or delete the draft. Deleting a draft keeps its screenshots,
 other reports and exported copies. Deleting the active draft stops collection.
 **Add** shows screenshots that are still available to include. New additions
-follow the existing images in capture order. Drag a thumbnail up or down,
+follow the existing images in capture order.
+
+Click a row to select it. Double-click the row or the large screenshot to edit it.
+You can also press Return or click **Edit**. Drag a thumbnail up or down,
 or use **⌘[** and **⌘]** to move the selected image earlier or later.
 
 **Remove from Report** (⌘Delete) leaves the screenshot in the inbox and any
@@ -136,6 +142,33 @@ number if the name is taken. Move or send the entire folder together.
 - A failed export leaves the draft available for retry. A changed draft needs
   a new review. Exported folders are independent copies.
 
+## Permanent redaction
+
+This feature is available when you build from this source. Beta 3 does not include it.
+
+Choose **Redact** (X with the canvas focused). Drag over private details or press
+Return to add a black rectangle at the center. Use Select to move a rectangle
+or drag a corner. The redaction menu lets you select overlapping rectangles
+and choose a corner for keyboard resizing. Arrow keys move one source pixel,
+or ten with Shift. Zoom in to check the edges. If the gesture is interrupted,
+draw a new rectangle or cancel the interrupted action before saving.
+
+If a mark touches a redaction, move or remove the entire mark. Moving a pin
+keeps its note. Removing a pin deletes its note. Undo and Redo are available
+until Save. Review any remaining comments and report titles separately.
+
+**Save & Redact** replaces the covered pixels in the saved screenshot and all
+linked reports. You can still edit the remaining annotations. Removing them
+cannot reveal the original pixels. Earlier copies, accepted drops, clipboard
+contents and backups may still contain the original. This does not guarantee
+forensic erasure. Discard before saving leaves the saved screenshot unchanged.
+If a save cannot be verified, choose **Check Again** to confirm which version
+was saved.
+
+For a new capture, **Export Redacted PNG…** saves a flattened file without
+adding to the inbox or clipboard. Discard afterward to keep only the file.
+A reopened screenshot must be saved before sharing the redaction.
+
 ## Edit and export
 
 Click to place a pin and type a note. Open the comments sidebar to review notes
@@ -150,9 +183,10 @@ Switch to **Select** (V) to move a stroke or change its style.
 | Control | Action |
 | --- | --- |
 | V / P / A / D / R | Select, pin, arrow, draw or rectangle while the canvas has focus |
-| Return on the canvas | Edit the selected pin or add one at the center of the visible area |
+| X | Redact in builds with permanent redaction |
+| Return on the canvas | Add a centered rectangle in Redact mode, otherwise edit the selected pin or add one at the center |
 | Escape in a comment | Finish the comment and return to the canvas |
-| Arrow keys / Shift + arrow | Move the selected pin by 1 or 10 source pixels |
+| Arrow keys / Shift + arrow | Move the selected pin or redaction, or adjust a selected corner, by 1 or 10 source pixels |
 | Drag a selected mark or handle | Move or resize it |
 | Delete | Remove the selection |
 | ⌘Z / ⇧⌘Z | Undo or redo |

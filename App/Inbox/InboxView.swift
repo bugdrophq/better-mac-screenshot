@@ -3,6 +3,7 @@ import SwiftUI
 struct InboxView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var model: InboxModel
+    @State private var confirmation: RedactionConsent?
     @State private var shortcutVisible = false
 
     init(model: InboxModel) {
@@ -66,17 +67,31 @@ struct InboxView: View {
         }
     }
 
+    private var recovery: some View {
+        VStack {
+            Text("Couldn’t verify this save. Sharing is paused.").font(.headline)
+            Button("Check Again") { Task { await model.checkRedactionSave() } }
+            Button("Discard Draft", role: .destructive) { model.confirmDiscard = true }
+        }
+    }
+
     private var editor: some View {
         VStack(spacing: 0) {
             if let title = model.destination {
                 Label(title, systemImage: "doc.text").lineLimit(1).padding(.top, 12)
             }
             CaptureEditor(
-                save: { Task { await model.save() } },
+                save: {
+                    if let consent = model.consent { confirmation = consent } else { Task { await model.save() } }
+                },
                 discard: { model.confirmDiscard = true }
             )
+            .opacity(model.verifyingSave ? 0 : 1)
+            .disabled(model.verifyingSave)
+            .accessibilityHidden(model.verifyingSave)
+            .overlay { if model.verifyingSave { recovery } }
             .overlay(alignment: .top) {
-                if model.showPinHint {
+                if model.showPinHint && !model.verifyingSave {
                     FirstPinHint { model.welcome?.dismiss(.pin) }
                 }
             }
@@ -84,12 +99,28 @@ struct InboxView: View {
                 if !model.draft.pins.isEmpty { model.welcome?.dismiss(.pin) }
             }
         }
+        .alert(
+            "Redact permanently?",
+            isPresented: Binding(
+                get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }
+            ), presenting: confirmation
+        ) { consent in
+            Button("Keep Editing", role: .cancel) {}.keyboardShortcut(.defaultAction)
+            Button("Save & Redact", role: .destructive) { Task { await model.save(consent: consent) } }
+        } message: { consent in
+            Text(consent.message)
+        }
         .alert("Discard changes?", isPresented: $model.confirmDiscard) {
             Button("Keep Editing", role: .cancel) {}
             Button("Discard", role: .destructive) { model.discard() }
+        } message: {
+            if let message = model.discardMessage { Text(message) }
         }
     }
 
+}
+
+extension InboxView {
     private var library: some View {
         VStack(spacing: 0) {
             if !model.snapshot.captures.isEmpty || !model.snapshot.reports.isEmpty {

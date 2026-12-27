@@ -4,6 +4,7 @@ struct ReportImage: View {
     let store: InboxStore
     let item: CaptureSummary
     let small: Bool
+    var edit: (() -> Void)?
     @State private var shot: Shot?
     @State private var failed = false
 
@@ -13,9 +14,15 @@ struct ReportImage: View {
                 GeometryReader { proxy in
                     let scale = min(proxy.size.width / shot.crop.width, proxy.size.height / shot.crop.height)
                     ShotArtwork(shot: shot, scale: scale)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
                         .allowsHitTesting(false)
+                        .overlay {
+                            if let edit {
+                                Color.clear.contentShape(.rect)
+                                    .onTapGesture(count: 2, perform: edit)
+                            }
+                        }
                         .accessibilityHidden(true)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
                 }
                 .frame(minHeight: small ? 0 : 120)
                 .clipShape(.rect(cornerRadius: small ? 4 : 8))

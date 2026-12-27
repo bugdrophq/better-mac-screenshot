@@ -32,9 +32,6 @@ orientations and read the PDF and Markdown examples before publishing.
 - The navigation, hero and closing section link to the same versioned beta DMG. The
   feature tour remains a secondary action. Update all three URLs, the release notes link,
   the checksum link, the visible beta number and the test version together.
-- Hold the Annotate and social preview updates until the linked download includes Redact.
-  Beta 3 lacks this tool. Verify the editor and [release copy](../docs/releases/redaction-draft.md)
-  against the actual build before updating the links.
 - Hold deployment until the GitHub prerelease is public. The browser suite intercepts
   installer requests locally. Before deployment, download the DMG and checksum anonymously,
   match both to the approved draft and confirm the release notes and minimum macOS version.

@@ -9,6 +9,7 @@ struct EditorCanvas: View {
     private var model: CaptureModel { editor.model }
     private var preview: Shot {
         var shot = model.draft
+        if editor.hasSafeBase { shot.image = editor.previewBase }
         if let mark = editor.preview { shot.marks.append(mark) }
         return shot
     }
@@ -22,6 +23,7 @@ struct EditorCanvas: View {
                 }
                 .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
                 .offset(x: viewport.origin.x, y: viewport.origin.y)
+                RedactionOverlay(editor: editor)
                 if let mark = editor.selectedMark { selection(mark) }
                 CanvasInput(editor: editor)
                     .frame(width: size.width, height: size.height)
@@ -38,9 +40,18 @@ struct EditorCanvas: View {
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .clipped()
             .animation(reduceMotion || model.reduce ? nil : .easeOut(duration: 0.12), value: editor.editingNote)
-            .onChange(of: size, initial: true) { editor.viewport.resize(size, backing: backing) }
-            .onChange(of: backing) { editor.viewport.resize(size, backing: backing) }
+            .onChange(of: size, initial: true) { resize(size) }
+            .onChange(of: backing) { resize(size) }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.willResignActiveNotification)) { _ in
+                editor.interrupt()
+            }
+            .onDisappear { editor.interrupt() }
         }
+    }
+
+    private func resize(_ size: CGSize) {
+        editor.interrupt()
+        editor.viewport.resize(size, backing: backing)
     }
 
     private func bubblePosition(_ pin: Shot.Pin, size: CGSize) -> CGPoint {

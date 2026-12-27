@@ -52,6 +52,7 @@ actor PNGRenderer {
     }
 
     func render(_ input: Shot, request: Request, redactions: [CGRect] = []) throws -> AnnotatedPNG {
+        guard input.masks.isEmpty, !input.redactionInterrupted else { throw PixelRedactions.Failure.invalid }
         let shot = redactions.isEmpty ? input : try PixelRedactions(redactions, size: input.crop.size).replacing(input)
         guard let source = shot.image else { throw Failure.missingImage }
         let pins = shot.commentedPins

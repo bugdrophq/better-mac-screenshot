@@ -96,3 +96,37 @@ struct ReplacementProofTests {
         #expect(reopened.crop == shot.crop && reopened.desktopRegion)
     }
 }
+
+extension ReplacementProofTests {
+    @Test("Permanent replacement retires the original blob and updates every link, without flattening marks")
+    func permanent() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = InboxStore(directory: directory)
+        let source = try capture()
+        _ = try await store.save(source, editing: false, reportID: nil)
+        _ = try await store.startReport("First", selection: [source.id])
+        let (before, _) = try await store.startReport("Second", selection: [source.id])
+        let raw = try bytes()
+        var draft = try await store.open(source.id)
+        draft.masks = [.init(rect: CGRect(x: 0, y: 0, width: 100, height: 100))]
+        draft.pins.removeAll()
+        draft.marks = [.init(tool: .arrow, points: [CGPoint(x: 300, y: 90), CGPoint(x: 500, y: 90)])]
+        let consent = RedactionConsent(draft, editing: true, destination: nil, reports: before.reports)
+        #expect(consent.links.count == 2)
+        await #expect(throws: InboxError.changed) { try await store.save(draft, editing: true, reportID: nil) }
+        #expect(try bytes() == raw)
+        let result = try await store.save(draft, editing: true, reportID: nil, consent: consent)
+        #expect(result.reports == before.reports && result.captures.count == 1)
+        #expect(result.captures.first?.revision != draft.revision)
+        #expect(try externalCopies(of: raw).isEmpty)
+        var reopened = try await InboxStore(directory: directory).open(source.id)
+        #expect(reopened.masks.isEmpty && reopened.pins.isEmpty && reopened.marks == draft.marks)
+        #expect(reopened.desktopRegion && reopened.crop == source.crop && reopened.capturedAt == draft.capturedAt)
+        let sanitized = try bytes()
+        reopened.marks.removeAll()
+        _ = try await store.save(reopened, editing: true, reportID: nil)
+        #expect(try bytes() == sanitized)
+        let plan = try PixelRedactions(draft.masks.map(\.rect), size: draft.crop.size)
+        _ = try plan.verifiedPNG(try await store.open(source.id))
+    }
+}

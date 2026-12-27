@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const url = "http://127.0.0.1:49512/";
 
 const releases = "https://github.com/bugdrophq/better-mac-screenshot/releases";
-const tag = "v0.1.0-beta.3";
+const tag = "v0.1.0-beta.4";
 const dmg = releases + "/download/" + tag + "/BetterScreenshot.dmg";
 const buttons = ["header .beta", "#top .cta", "#download .cta"];
 
@@ -15,10 +15,9 @@ async function checkLinks(page) {
     assert(await link.isVisible(), selector);
     assert.equal(await link.getAttribute("href"), dmg);
   }
-  assert.equal(
-    await page.locator(`#download a[href="${releases}/tag/${tag}"]`).count(),
-    1,
-  );
+  const notes = page.locator(`#download a[href="${releases}/tag/${tag}"]`);
+  assert.equal(await notes.count(), 1);
+  assert.equal(await notes.innerText(), "Beta 4 notes");
   assert.equal(
     await page.locator(`#download a[href="${dmg}.sha256"]`).count(),
     1,

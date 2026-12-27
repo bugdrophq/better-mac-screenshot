@@ -53,10 +53,12 @@ independently of this experiment.
   selection. Never request microphone access.
 - Keep captures local. Do not monitor the Desktop, log pixels or comments, or
   upload anything. Use synthetic fixtures in tests and public issues.
-- Save the original PNG and editable annotations locally only on Save. Keep undo
-  history in memory. Permanent redaction is deferred until after the MVP.
-  Drawing over a secret does not remove it. Flatten exports and omit originals,
-  undo data, metadata and hidden layers. Check the rendered file and report text before export.
+- The original MVP stores the PNG and editable annotations locally on Save.
+  Keep undo history in memory. Drawing over a secret does not remove it.
+- The [permanent redaction extension](../README.md#permanent-redaction) replaces
+  covered pixels in the saved screenshot and every linked report on confirmation.
+  For a new capture, allow a flattened redacted PNG without an inbox save.
+  Check the rendered file, comments and report titles before sharing.
 - Defer voice integrations, OCR, search, hosted sharing, and direct GitHub or
   coding-agent delivery. A person can already hand off the exported folder.
   Any future publishing feature should display the destination owner, repository,

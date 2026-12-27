@@ -36,6 +36,9 @@ struct Shot: Identifiable, Sendable {
     var image: CGImage?
     var pins: [Pin] = []
     var marks: [Mark] = []
+    var masks: [Mask] = []
+    var redactionInterrupted = false
+    var previewMasks: [Mask] = []
 
     var commentedPins: [Pin] {
         pins.filter { !$0.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }

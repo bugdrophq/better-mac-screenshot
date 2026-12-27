@@ -92,21 +92,30 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         shortcut.start()
         GlobalShortcut.shelf.toggleShelf = { [weak self] in self?.model.shelf.toggle() }
         GlobalShortcut.shelf.start()
-        installShelfKeys()
+        installInboxKeys()
         show()
     }
 
-    // Carbon normally consumes the shortcut. Handle direct key events delivered to the inbox too.
-    private func installShelfKeys() {
+    // A held Return can outlive the report title sheet and activate Edit on the newly selected row.
+    static func repeatsEdit(_ event: NSEvent) -> Bool {
+        event.isARepeat && event.keyCode == 36
+            && event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift])
+    }
+
+    private func installInboxKeys() {
         localKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, event.window === window, window?.attachedSheet == nil,
                 !GlobalShortcut.shared.recording, !GlobalShortcut.shelf.recording,
                 !model.sharing, !model.preventsCapture, !model.live.busy
             else { return event }
+            if Self.repeatsEdit(event), model.selection.count == 1, !(window?.firstResponder is NSTextView) {
+                return nil
+            }
             if model.shelf.showing && event.keyCode == 53 {
                 model.shelf.hide()
                 return nil
             }
+            // Carbon normally consumes the shelf shortcut. Also handle direct key events.
             let shortcut = GlobalShortcut.shelf
             guard shortcut.active,
                 let chord = CaptureChord.recorded(
@@ -181,6 +190,9 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         show()
         let alert = NSAlert()
         alert.messageText = "Discard unsaved changes and quit?"
+        if let message = model.discardMessage {
+            alert.informativeText = message
+        }
         alert.addButton(withTitle: "Keep Editing")
         alert.addButton(withTitle: "Discard and Quit").hasDestructiveAction = true
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel

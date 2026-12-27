@@ -185,7 +185,11 @@ final class LiveSession: NSObject {
                 for overlay in overlays { overlay.orderOut(nil) }
                 let image = try await LiveCapture.image(for: selection)
                 try Task.checkCancellation()
-                positionEditor(for: selection, display: display)
+                #if FIXTURE_ONLY
+                    if let host = inboxWindow { FixtureWindows.place(host, at: \.inbox) }
+                #else
+                    positionEditor(for: selection, display: display)
+                #endif
                 studio?.edit(.live(image, region: selection.isRegion))
             } catch {
                 guard !Task.isCancelled else { return }
