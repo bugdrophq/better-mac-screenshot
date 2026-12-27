@@ -49,12 +49,12 @@ extension InboxStoreTests {
         #expect(saved.revision == token && saved.masks.isEmpty)
         let original = try await store.open(sourceShot.id)
         #expect(try fixture.pixels(#require(original.image)) == fixture.pixels(#require(sourceShot.image)))
-        model.selection = [sourceShot.id, otherShot.id]
+        model.selection = [otherShot.id]
         model.confirmDelete = true
         await edit()
+        #expect(!model.editing && model.confirmDelete)
         model.confirmDelete = false
         #expect(model.snapshot.captures.count == 2)
-        model.selection = [otherShot.id]
         await model.deleteSelection()
         let last = try await InboxStore(directory: directory).load()
         #expect(last.captures.map(\.id) == [sourceShot.id] && last.reports.first?.members == [sourceShot.id])
