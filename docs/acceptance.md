@@ -46,6 +46,9 @@ Check the [signed upgrade](distribution.md#installation-acceptance) separately b
 Use synthetic secrets and compare the files with the [independent checker](../QA/README.md).
 Run native file panels and real capture only in an authorized, isolated build.
 
+- [ ] With two visibly different screenshots, select A, then B without clearing the selection.
+  Press Return and verify B opens. Save a redaction, relaunch and check only B changed.
+  Reverse the order, repeat in a report and compare with clicking Edit.
 - [ ] Draw a mask across an arrow and a numbered pin. Repeat in reverse order. Confirm
   Save and export stay blocked until all overlapping items are resolved. Move the arrow,
   remove the pin and note, then undo and redo. Check the remaining comments and numbers.
@@ -72,6 +75,10 @@ Run native file panels and real capture only in an authorized, isolated build.
 ## Assemble and deliver
 
 - [ ] Start a report before capture, stop collecting, then build another from selected shots. Relaunch and check membership. Reorder, review and compare page numbers and comments.
+- [ ] With A selected, double-click B in a report. Verify B opens and stays selected after
+  Discard. Double-click the large image, then save and verify only B changed. Double-clicking
+  a comment or blank space must leave the editor closed. Drag B above A, then double-click
+  each row and verify its identity. Check single-click, Return, Edit and Add still work.
 - [ ] Move an exported folder and open its Markdown offline. Check each relative image link. Edit a linked item and delete another. Review the updated reports and confirm earlier exports are unchanged.
 - [ ] Drag PNG and PDF attachments to the receiver. Check delayed reopening, refusal, a drag back to the source and a successful retry. A pinned shelf stays open. A successful drop dismisses an unpinned shelf.
 - [ ] Check the minimum window in light and dark appearance. Inspect accessible selection, positions, comment counts, shortcut availability and retry controls. Run `make check` for store failure, retry, export and rendering regressions.

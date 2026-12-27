@@ -117,7 +117,10 @@ Select a draft in **Reports**. Open **Report Actions** (•••) beside
 its title to rename or delete the draft. Deleting a draft keeps its screenshots,
 other reports and exported copies. Deleting the active draft stops collection.
 **Add** shows screenshots that are still available to include. New additions
-follow the existing images in capture order. Drag a thumbnail up or down,
+follow the existing images in capture order.
+
+Click a row to select it. Double-click the row or the large screenshot to edit it.
+You can also press Return or click **Edit**. Drag a thumbnail up or down,
 or use **⌘[** and **⌘]** to move the selected image earlier or later.
 
 **Remove from Report** (⌘Delete) leaves the screenshot in the inbox and any

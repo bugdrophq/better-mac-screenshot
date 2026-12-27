@@ -72,6 +72,11 @@ struct ReportOrderView: View {
         .onDeleteCommand { remove() }
     }
 
+    private func edit(_ item: CaptureSummary?, fromPreview: Bool = false) {
+        guard let item else { return }
+        Task { await model.editReportMember(item, in: report.id, fromPreview: fromPreview) }
+    }
+
     private func row(_ item: CaptureSummary?, index: Int, id: UUID) -> some View {
         let active = selected == id
         let description = item.map { "\($0.region ? "Region" : "Window"), \($0.commentCountLabel)" } ?? "Unavailable"
@@ -103,6 +108,10 @@ struct ReportOrderView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Screenshot \(index + 1) of \(report.members.count)")
+        .simultaneousGesture(TapGesture(count: 2).onEnded { edit(item) })
+        .accessibilityActions {
+            if let item { Button("Edit") { edit(item) } }
+        }
         .accessibilityValue(description)
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityAction(named: "Move earlier") { move(id, by: -1) }
@@ -144,11 +153,13 @@ struct ReportOrderView: View {
                 HStack {
                     Text(item.date.formatted()).foregroundStyle(model.palette.muted)
                     Spacer()
-                    Button("Edit", systemImage: "pencil") { Task { await model.open(selected) } }
+                    Button("Edit", systemImage: "pencil") { Task { await model.openSelection() } }
                         .keyboardShortcut(.return, modifiers: [])
                 }
-                ReportImage(store: model.store, item: item, small: false)
-                    .id(item.revision)
+                ReportImage(store: model.store, item: item, small: false) {
+                    edit(item, fromPreview: true)
+                }
+                .id(item.revision)
             }
             .padding(20)
         } else if selected != nil {
