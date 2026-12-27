@@ -40,7 +40,19 @@ actor PNGRenderer {
         }
     }
 
-    func render(_ shot: Shot, request: Request) throws -> AnnotatedPNG {
+    static func bitmap(width: Int, height: Int) throws -> CGContext {
+        guard width > 0, height > 0, width <= 100_000_000 / height,
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+        else { throw Failure.tooLarge }
+        return context
+    }
+
+    func render(_ input: Shot, request: Request, redactions: [CGRect] = []) throws -> AnnotatedPNG {
+        let shot = redactions.isEmpty ? input : try PixelRedactions(redactions, size: input.crop.size).replacing(input)
         guard let source = shot.image else { throw Failure.missingImage }
         let pins = shot.commentedPins
         let size = CGSize(width: source.width, height: source.height)
@@ -52,13 +64,7 @@ actor PNGRenderer {
         }
         let width = Int(layout?.canvas.width ?? size.width)
         let height = Int(layout?.canvas.height ?? size.height)
-        guard height > 0, width <= 100_000_000 / height,
-            let context = CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            )
-        else { throw Failure.tooLarge }
+        let context = try Self.bitmap(width: width, height: height)
 
         try Task.checkCancellation()
         layout?.background(in: context)
@@ -67,17 +73,21 @@ actor PNGRenderer {
         try drawPins(pins, in: imageRect, layout: layout, context: context)
         try Task.checkCancellation()
         guard let image = context.makeImage() else { throw Failure.encoding }
+        return AnnotatedPNG(layout: layout, image: image, data: try Self.encode(image))
+    }
+
+    static func encode(_ image: CGImage) throws -> Data {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
         else { throw Failure.encoding }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { throw Failure.encoding }
-        return AnnotatedPNG(layout: layout, image: image, data: try flattened(data as Data))
+        return try flattened(data as Data)
     }
 
     // ImageIO can emit EXIF even for a newly rendered bitmap. Remove whole ancillary
     // chunks from our own encoder output, preserving color information and pixel data.
-    private func flattened(_ encoded: Data) throws -> Data {
+    private static func flattened(_ encoded: Data) throws -> Data {
         var offset = 8  // PNG signature
         var clean = Data()
         var start = 0
