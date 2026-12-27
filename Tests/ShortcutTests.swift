@@ -1,9 +1,28 @@
-import Foundation
+import AppKit
 import Testing
 
 @testable import BetterMacScreenshot
 
 struct ShortcutTests {
+    @MainActor
+    @Test("Only auto-repeat of bare Return is filtered from the inbox Edit shortcut")
+    func repeatingReturn() throws {
+        func key(_ code: UInt16, repeating: Bool, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+            try #require(
+                NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                    windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
+                    isARepeat: repeating, keyCode: code))
+        }
+
+        #expect(InboxApplication.repeatsEdit(try key(36, repeating: true)))
+        #expect(!InboxApplication.repeatsEdit(try key(36, repeating: false)))
+        #expect(!InboxApplication.repeatsEdit(try key(125, repeating: true)))
+        for modifier: NSEvent.ModifierFlags in [.command, .control, .option, .shift] {
+            #expect(!InboxApplication.repeatsEdit(try key(36, repeating: true, flags: modifier)))
+        }
+    }
+
     @Test("Capture and shelf shortcuts restore separately without losing disabled or legacy preferences")
     func independent() throws {
         let name = "ShortcutTests-\(UUID().uuidString)"
