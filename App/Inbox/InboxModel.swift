@@ -38,6 +38,7 @@ final class InboxModel: CaptureModel {
     var confirmDeleteReport = false
     var confirmDelete = false
     var confirmDiscard = false
+    var verifyingSave = false
 
     init(store: InboxStore = InboxStore()) {
         self.store = store
@@ -55,7 +56,7 @@ final class InboxModel: CaptureModel {
     override func publish(_ shot: Shot, perform: @MainActor () async throws -> Void) async throws {
         let lock = try await store.lockForPublication(shot)
         defer { lock?.release() }
-        guard !working else { throw InboxError.busy }
+        guard !working, !verifyingSave else { throw InboxError.busy }
         try await super.publish(shot, perform: perform)
     }
 
@@ -65,10 +66,6 @@ final class InboxModel: CaptureModel {
 
     override func selectionWillBegin() { shelf.suspend() }
     override func selectionDidStop() { shelf.resume() }
-
-    var active: ReportSummary? { snapshot.reports.first { $0.id == activeID } }
-    var filter: ReportSummary? { snapshot.reports.first { $0.id == filterID } }
-    var destination: String? { reopening ? nil : active?.title }
 
     func browse(_ id: UUID?) {
         filterID = id
@@ -109,8 +106,8 @@ final class InboxModel: CaptureModel {
         }
     }
 
-    func save() async {
-        guard editing, !working, !sharing else { return }
+    func save(consent: RedactionConsent? = nil) async {
+        guard editing, !working, !sharing, !verifyingSave else { return }
         working = true
         var saved: CaptureSummary?
         defer {
@@ -118,7 +115,7 @@ final class InboxModel: CaptureModel {
             if let saved { didSaveCapture?(saved) }
         }
         do {
-            snapshot = try await store.save(draft, editing: reopening, reportID: activeID)
+            snapshot = try await store.save(draft, editing: reopening, reportID: activeID, consent: consent)
             loaded = true
             if !reopening && filterID != nil { browse(activeID) }
             if !reopening {
@@ -136,6 +133,13 @@ final class InboxModel: CaptureModel {
                 loaded = false
                 loadFailed = true
             }
+            if consent != nil && error == .unverified {
+                verifyingSave = loadFailed
+                if committedDraft {
+                    closeEditor()
+                    return
+                }
+            }
             problem = error.localizedDescription
         } catch {
             problem = "Couldn’t save. Your edits are still open. \(error.localizedDescription)"
@@ -149,6 +153,7 @@ final class InboxModel: CaptureModel {
     }
 
     private func closeEditor() {
+        verifyingSave = false
         editing = false
         reopening = false
         draft = Shot()
@@ -258,13 +263,6 @@ extension InboxModel {
                 problem = "Couldn’t export the report. \(error.localizedDescription)"
             }
         }
-    }
-
-    func editReviewed(_ id: UUID) async {
-        guard let review, review.version.report.members.contains(id), !working else { return }
-        closeReview()
-        selection = [id]
-        await open(id)
     }
 
     func deleteReport(_ report: ReportSummary) async {

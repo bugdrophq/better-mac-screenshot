@@ -136,6 +136,28 @@ number if the name is taken. Move or send the entire folder together.
 - A failed export leaves the draft available for retry. A changed draft needs
   a new review. Exported folders are independent copies.
 
+## Permanent redaction
+
+Choose **Redact** (X with the canvas focused). Drag over private details or press
+Return to add a black rectangle at the center. Use Select to move a rectangle
+or drag a corner. The redaction menu lets you select overlapping rectangles
+and choose a corner for keyboard resizing. Arrow keys move one source pixel,
+or ten with Shift. Zoom in to check the edges.
+
+If a mark touches a redaction, move or remove the entire mark. Moving a pin
+keeps its note. Removing a pin deletes its note. Undo and Redo are available
+until Save. Review any remaining comments and report titles separately.
+
+**Save & Redact** replaces the covered pixels in the saved screenshot and all
+linked reports. You can still edit the remaining annotations. Removing them
+cannot reveal the original pixels. Earlier copies, accepted drops, clipboard
+contents and backups may still contain the original. This does not guarantee
+forensic erasure. Discard leaves a previously saved screenshot unchanged.
+
+For a new capture, **Export Redacted PNG…** saves a flattened file without
+adding to the inbox or clipboard. Discard afterward to keep only the file.
+A reopened screenshot must be saved before sharing the redaction.
+
 ## Edit and export
 
 Click to place a pin and type a note. Open the comments sidebar to review notes

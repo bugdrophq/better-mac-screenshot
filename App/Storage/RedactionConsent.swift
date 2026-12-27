@@ -20,6 +20,11 @@ struct RedactionConsent: Equatable, Sendable {
         }
     }
 
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.writeID == rhs.writeID && lhs.editing == rhs.editing && lhs.links == rhs.links
+            && lhs.masks == rhs.masks && lhs.pins == rhs.pins && lhs.marks == rhs.marks
+    }
+
     var message: String {
         var text = "This can’t be undone."
         if editing, !links.isEmpty {
@@ -52,7 +57,7 @@ struct Replacement {
         if editing {
             guard let existing, existing.revision == input.revision || existing.revision == input.writeID
             else { throw InboxError.changed }
-            shot.image = try existing.open(thumbnail: false).image
+            if existing.revision != input.writeID { shot.image = try existing.open(thumbnail: false).image }
         }
         before = try RedactionJournal.State(id: input.id, item: existing, reports: reports)
         let plan = try PixelRedactions(input.masks.map(\.rect), size: input.crop.size)
@@ -68,6 +73,11 @@ extension Replacement {
         let saved = try item.open(thumbnail: false)
         guard saved.pins == shot.pins, saved.marks == shot.marks, editing == (shot.revision != nil)
         else { throw InboxError.changed }
+        if editing, png == nil {
+            guard let output = saved.image, let input = shot.image,
+                try PNGRenderer.encode(input) == PNGRenderer.encode(output)
+            else { throw InboxError.changed }
+        }
         if !editing {
             let links = reports.filter { $0.members.contains(shot.id) }.map(\.id)
             guard links == [reportID].compactMap({ $0 }),

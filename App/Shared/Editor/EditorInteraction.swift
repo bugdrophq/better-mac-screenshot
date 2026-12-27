@@ -3,6 +3,7 @@ import Foundation
 
 extension EditorSession {
     enum Mode {
+        case mask(MaskAction)
         case movePin(UUID)
         case moveMark(UUID)
         case resize(UUID, Int)
@@ -17,7 +18,9 @@ extension EditorSession {
     }
 
     func begin(at location: CGPoint) {
+        interrupt()
         let pixel = viewport.pixel(location)
+        if beginMask(at: pixel) { return }
         if model.tool == .draw {
             endNote()
             selection = nil
@@ -78,6 +81,7 @@ extension EditorSession {
         let pixel = viewport.pixel(location).clamped(to: rect)
         let delta = pixel - action.start
         switch action.mode {
+        case .mask(let mode): provisionalMask = maskArea(mode, from: action.start, to: pixel)
         case .pin: break
         case .draw:
             if preview?.tool == .draw {
@@ -92,28 +96,40 @@ extension EditorSession {
             model.draft.pins[index].position = CGPoint(
                 x: point.x + delta.width, y: point.y + delta.height
             ).clamped(to: rect)
-        case .moveMark(let id):
-            guard let index = action.before.marks.firstIndex(where: { $0.id == id }) else { return }
-            let mark = action.before.marks[index]
-            let bounds = mark.bounds
-            let deltaX = min(rect.maxX - bounds.maxX, max(-bounds.minX, delta.width))
-            let deltaY = min(rect.maxY - bounds.maxY, max(-bounds.minY, delta.height))
-            model.draft.marks[index].points = mark.points.map { CGPoint(x: $0.x + deltaX, y: $0.y + deltaY) }
+        case .moveMark(let id): moveMark(id, action: action, delta: delta)
         case .resize(let id, let handle):
             guard let index = action.before.marks.firstIndex(where: { $0.id == id }) else { return }
             model.draft.marks[index].points = action.before.marks[index].resized(handle: handle, to: pixel)
         }
     }
 
+    private func moveMark(_ id: UUID, action: Interaction, delta: CGSize) {
+        guard let index = action.before.marks.firstIndex(where: { $0.id == id }) else { return }
+        let mark = action.before.marks[index]
+        let bounds = mark.bounds
+        let deltaX = min(rect.maxX - bounds.maxX, max(-bounds.minX, delta.width))
+        let deltaY = min(rect.maxY - bounds.maxY, max(-bounds.minY, delta.height))
+        model.draft.marks[index].points = mark.points.map { CGPoint(x: $0.x + deltaX, y: $0.y + deltaY) }
+    }
+
     func end(at location: CGPoint) {
         guard let action = interaction else { return }
         defer {
             preview = nil
+            provisionalMask = nil
             interaction = nil
         }
         let delta = location - viewport.display(action.start)
         let click = hypot(delta.width, delta.height) < 3
         switch action.mode {
+        case .mask(let mode):
+            let end = viewport.pixel(location).clamped(to: rect)
+            guard let area = maskArea(mode, from: action.start, to: end) else {
+                model.draft.redactionInterrupted = true
+                return
+            }
+            applyMask(mode, rect: area)
+            return
         case .pin:
             addPin(at: action.start)
             return

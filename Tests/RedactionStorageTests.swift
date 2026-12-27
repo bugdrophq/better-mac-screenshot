@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import BetterMacScreenshot
@@ -7,7 +8,7 @@ extension InboxStoreTests {
     @Test("A committed new capture survives failed readback and appends once after restart")
     func interruptedCommit() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
-        let writer = InboxStore(directory: directory) { _ in throw CocoaError(.fileReadCorruptFile) }
+        let writer = InboxStore(directory: directory, readback: { _ in throw CocoaError(.fileReadCorruptFile) })
         let (initial, report) = try await writer.startReport("Collect", selection: [])
         var draft = try shot()
         draft.masks = [.init(rect: CGRect(x: 200, y: 50, width: 21, height: 30))]
@@ -15,14 +16,14 @@ extension InboxStoreTests {
         await #expect(throws: InboxError.unverified) {
             try await writer.save(draft, editing: false, reportID: report, consent: consent)
         }
+        let marker = RedactionJournal.url(in: directory)
+        let data = try Data(contentsOf: marker)
+        #expect(data.range(of: Data("Move this label".utf8)) == nil)
         var altered = draft
         altered.masks.removeAll()
         await #expect(throws: InboxError.changed) {
             try await writer.save(altered, editing: false, reportID: report)
         }
-        let marker = RedactionJournal.url(in: directory)
-        let data = try Data(contentsOf: marker)
-        #expect(data.range(of: Data("Move this label".utf8)) == nil)
         let reader = InboxStore(directory: directory)
         let result = try await reader.loadForLaunch()
         #expect(result.snapshot.captures.first?.revision == draft.writeID)
@@ -96,5 +97,73 @@ extension InboxStoreTests {
         #expect(result.captures.isEmpty && result.reports.first?.members.isEmpty == true)
         #expect(try Data(contentsOf: file) == output.data)
         #expect(!model.shelf.visible)
+    }
+}
+
+extension InboxStoreTests {
+    @MainActor
+    @Test("A corrupt precommit marker locks a new draft until recovery, preserving its masks and source")
+    func frozenRecovery() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = InboxModel(store: InboxStore(directory: directory))
+        await model.startReport("Collect")
+        model.edit(try shot())
+        model.draft.masks = [.init(rect: CGRect(x: 200, y: 50, width: 20, height: 10))]
+        let original = model.draft
+        let marker = RedactionJournal.url(in: directory)
+        try Data("broken".utf8).write(to: marker)
+        await model.save(consent: model.consent)
+        #expect(model.editing && model.verifyingSave && model.draft.masks == original.masks)
+        #expect(model.draft.image === original.image)
+        try FileManager.default.removeItem(at: marker)
+        await model.checkRedactionSave()
+        #expect(model.editing && !model.verifyingSave && model.draft.masks == original.masks)
+        await model.save(consent: model.consent)
+        #expect(!model.editing && model.active?.members == [original.id])
+    }
+
+    @MainActor
+    @Test("A verified committed write never reopens the original draft after a readback failure")
+    func closeRecoveredDraft() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = InboxStore(directory: directory, readback: { _ in throw CocoaError(.fileReadCorruptFile) })
+        let model = InboxModel(store: store)
+        model.edit(try shot())
+        model.draft.masks = [.init(rect: CGRect(x: 200, y: 50, width: 20, height: 10))]
+        let original = model.draft
+        await model.save(consent: model.consent)
+        #expect(!model.editing && model.draft.image == nil && !model.verifyingSave)
+        let reopened = try await store.open(original.id)
+        _ = try PixelRedactions(original.masks.map(\.rect), size: original.crop.size).verifiedPNG(reopened)
+    }
+}
+
+extension InboxStoreTests {
+    @Test("A verified rollback permits adjusting masks before retry")
+    func rolledBackMaskChange() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let failures = Mutex(1)
+        let store = InboxStore(
+            directory: directory,
+            write: { context in
+                if failures.withLock({ count in
+                    defer { count -= 1 }
+                    return count > 0
+                }) {
+                    throw CocoaError(.fileWriteOutOfSpace)
+                }
+                try context.save()
+            })
+        var draft = try shot()
+        draft.masks = [.init(rect: CGRect(x: 200, y: 50, width: 20, height: 10))]
+        let consent = RedactionConsent(draft, editing: false, destination: nil, reports: [])
+        await #expect(throws: InboxError.unverified) {
+            try await store.save(draft, editing: false, reportID: nil, consent: consent)
+        }
+        #expect(try await store.load().captures.isEmpty)
+        draft.masks[0].rect.size.width = 28
+        let retry = RedactionConsent(draft, editing: false, destination: nil, reports: [])
+        let saved = try await store.save(draft, editing: false, reportID: nil, consent: retry)
+        #expect(saved.captures.count == 1)
     }
 }

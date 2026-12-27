@@ -24,7 +24,11 @@ private struct EditorWorkspace: View {
 
     init(model: CaptureModel, save: @escaping () -> Void, discard: @escaping () -> Void, practice: Bool) {
         self.practice = practice
-        _editor = State(initialValue: EditorSession(model: model))
+        let session = EditorSession(model: model)
+        #if !PLAYGROUND
+            session.canRedact = !practice && model is InboxModel && model.draft.image != nil
+        #endif
+        _editor = State(initialValue: session)
         self.save = save
         self.discard = discard
     }
@@ -37,8 +41,10 @@ private struct EditorWorkspace: View {
                 EditorCanvas(editor: editor)
                 if model.inspector { EditorComments(editor: editor) }
             }
+            RedactionControls(editor: editor)
             toolbar
         }
+        .task(id: editor.validationKey) { await editor.validateMasks() }
         .sheet(item: $exporting) { PNGPreview(shot: $0, model: model) }
         .alert(
             "Couldn’t export",
@@ -85,10 +91,23 @@ private struct EditorWorkspace: View {
                 .accessibilityAddTraits(editor.viewport.fitting ? .isSelected : [])
                 .help("Fit to window (⌘0)")
             Spacer()
+            if editor.canRedact {
+                Button {
+                    if editor.redacting { editor.choose(.select) } else { editor.redact() }
+                } label: {
+                    Label("Redact", systemImage: "rectangle.fill")
+                        .labelStyle(.titleAndIcon)
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .background(palette.accent.opacity(editor.redacting ? 0.2 : 0.06), in: .capsule)
+                }
+                .help("Redact (X)")
+                .accessibilityAddTraits(editor.redacting ? .isSelected : [])
+                .disabled(editor.interaction != nil)
+            }
             if !practice, model.draft.image != nil {
                 Button(model.draft.masks.isEmpty ? "Export PNG…" : "Export Redacted PNG…", action: export)
                     .labelStyle(.titleOnly)
-                    .disabled(editor.interaction != nil)
+                    .disabled(!editor.canDeliver || (!model.draft.masks.isEmpty && model.draft.revision != nil))
                     .keyboardShortcut("e")
             }
             Button("Comments", systemImage: "sidebar.right") { model.inspector.toggle() }
@@ -105,7 +124,7 @@ private struct EditorWorkspace: View {
     }
 
     private func export() {
-        guard !model.sharing, editor.interaction == nil else { return }
+        guard !model.sharing, editor.canDeliver else { return }
         editor.endNote()
         let draft = model.draft
         model.sharing = true
@@ -133,9 +152,12 @@ private struct EditorWorkspace: View {
                 }
                 .accessibilityLabel(tool.rawValue)
                 .help("\(tool.rawValue) (\(tool.key.uppercased()))")
-                .background(palette.accent.opacity(model.tool == tool ? 0.14 : 0), in: .rect(cornerRadius: 7))
-                .foregroundStyle(model.tool == tool ? palette.accent : palette.ink)
-                .accessibilityAddTraits(model.tool == tool ? .isSelected : [])
+                .background(
+                    palette.accent.opacity(!editor.redacting && model.tool == tool ? 0.14 : 0),
+                    in: .rect(cornerRadius: 7)
+                )
+                .foregroundStyle(!editor.redacting && model.tool == tool ? palette.accent : palette.ink)
+                .accessibilityAddTraits(!editor.redacting && model.tool == tool ? .isSelected : [])
             }
             styles
             Divider().frame(height: 18)
@@ -147,8 +169,9 @@ private struct EditorWorkspace: View {
             Button("Discard", action: discard)
             Button(practice ? "Save sample" : "Save") {
                 editor.endNote()
-                save()
+                if editor.canDeliver { save() }
             }
+            .disabled(!editor.canDeliver)
             .keyboardShortcut("s")
             .primaryAction(palette)
         }

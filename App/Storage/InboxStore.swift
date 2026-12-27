@@ -25,6 +25,7 @@ struct InboxSnapshot: Sendable {
 /// Each operation owns one context. Failed writes leave no pending edits in the next operation.
 actor InboxStore {
     let directory: URL
+    private let write: @Sendable (ModelContext) throws -> Void
     private let readback: @Sendable (URL) throws -> ModelContext
     private var unverified = Set<UUID>()
     private var attemptedRedactions: [UUID: [Shot.Mask]] = [:]
@@ -35,8 +36,10 @@ actor InboxStore {
 
     init(
         directory: URL = InboxStore.defaultDirectory,
+        write: @escaping @Sendable (ModelContext) throws -> Void = { try $0.save() },
         readback: @escaping @Sendable (URL) throws -> ModelContext = InboxStore.reader
     ) {
+        self.write = write
         self.readback = readback
         self.directory = directory
     }
@@ -44,7 +47,10 @@ actor InboxStore {
     private func context(locked: Bool = false) throws -> ModelContext {
         thumbnailContainer = nil
         let reader = try Self.reader(directory)
-        try RedactionJournal.recover(in: directory, context: reader, locked: locked)
+        if let rolledBack = try RedactionJournal.recover(in: directory, context: reader, locked: locked) {
+            attemptedRedactions[rolledBack] = nil
+            unverified.remove(rolledBack)
+        }
         return reader
     }
 
@@ -133,8 +139,8 @@ extension InboxStore {
     ) throws -> InboxSnapshot {
         let lock = try LibraryLock(directory)
         defer { lock.release() }
-        if let prior = attemptedRedactions[shot.writeID], prior != shot.masks { throw InboxError.changed }
         let context = try context(locked: true)
+        if let prior = attemptedRedactions[shot.writeID], prior != shot.masks { throw InboxError.changed }
         let existing = try capture(shot.id, in: context)
         let links = try reports(context).map(\.summary)
         let replacement = try Replacement(
@@ -196,7 +202,7 @@ extension InboxStore {
             try RedactionJournal(id: shot.id, before: before, after: after).begin(in: directory)
         }
         do {
-            try context.save()
+            try write(context)
         } catch {
             if before != nil { throw InboxError.unverified }
             throw error

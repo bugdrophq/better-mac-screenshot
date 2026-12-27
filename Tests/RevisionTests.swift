@@ -83,7 +83,7 @@ extension InboxStoreTests {
     @Test("A failed readback refreshes the inbox but cannot recreate a subsequently deleted draft")
     func deletedDuringRetry() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
-        let first = InboxStore(directory: directory) { _ in throw CocoaError(.fileReadCorruptFile) }
+        let first = InboxStore(directory: directory, readback: { _ in throw CocoaError(.fileReadCorruptFile) })
         let second = InboxStore(directory: directory)
         let model = InboxModel(store: first)
         let draft = try shot()

@@ -11,6 +11,11 @@ struct RedactionJournal: Codable {
         let annotations: Data?
         let membership: [UUID: [UUID]]
 
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.revision == rhs.revision && lhs.membership == rhs.membership
+                && lhs.pixels == rhs.pixels && lhs.annotations == rhs.annotations
+        }
+
         init(id: UUID, item: StoredCapture?, reports: [ReportSummary]) throws {
             if let item {
                 guard let content = item.content else { throw InboxError.image }
@@ -42,9 +47,9 @@ struct RedactionJournal: Codable {
         try FileManager.default.removeItem(at: url(in: directory))
     }
 
-    static func recover(in directory: URL, context: ModelContext, locked: Bool) throws {
+    static func recover(in directory: URL, context: ModelContext, locked: Bool) throws -> UUID? {
         let url = url(in: directory)
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         let lock = locked ? nil : try LibraryLock(directory)
         defer { lock?.release() }
         do {
@@ -59,6 +64,7 @@ struct RedactionJournal: Codable {
                 guard decoded.pins.count == item.pinCount else { throw InboxError.unverified }
             }
             try clear(in: directory)
+            return current == journal.before ? journal.after.revision : nil
         } catch {
             throw InboxError.unverified
         }
