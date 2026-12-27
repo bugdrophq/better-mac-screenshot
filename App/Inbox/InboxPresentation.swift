@@ -47,6 +47,15 @@ extension InboxModel {
         editing && !reopening && tool == .pin && draft.pins.isEmpty && welcome?.offers(.pin) == true
     }
 
+    func editReportMember(_ item: CaptureSummary, in reportID: UUID, fromPreview: Bool = false) async {
+        guard !preventsCapture, !live.busy, filter?.id == reportID,
+            !fromPreview || selection == [item.id],
+            visible.contains(where: { $0.id == item.id && $0.revision == item.revision })
+        else { return }
+        selection = [item.id]
+        await open(item.id)
+    }
+
     func editReviewed(_ id: UUID) async {
         guard let review, review.version.report.members.contains(id), !working else { return }
         closeReview()
