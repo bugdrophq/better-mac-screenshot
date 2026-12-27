@@ -144,7 +144,7 @@ struct ReportOrderView: View {
                 HStack {
                     Text(item.date.formatted()).foregroundStyle(model.palette.muted)
                     Spacer()
-                    Button("Edit", systemImage: "pencil") { Task { await model.open(selected) } }
+                    Button("Edit", systemImage: "pencil") { Task { await model.openSelection() } }
                         .keyboardShortcut(.return, modifiers: [])
                 }
                 ReportImage(store: model.store, item: item, small: false)
