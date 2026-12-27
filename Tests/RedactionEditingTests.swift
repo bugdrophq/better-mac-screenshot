@@ -20,6 +20,31 @@ struct RedactionEditingTests {
         editor.end(at: editor.viewport.display(end))
     }
 
+    @Test("Selecting the original mask after an interrupted resize cannot unblock delivery")
+    func interruptedResize() async throws {
+        let editor = try session()
+        editor.redact()
+        let start = CGPoint(x: 30, y: 30)
+        let end = CGPoint(x: 130, y: 80)
+        drag(editor, start, end)
+        await editor.validateMasks()
+        let original = editor.snapshot
+        editor.begin(at: editor.viewport.display(end))
+        editor.drag(to: editor.viewport.display(CGPoint(x: 200, y: 100)))
+        #expect(editor.provisionalMask != nil)
+        editor.interrupt()
+        let middle = CGPoint(x: 70, y: 50)
+        drag(editor, middle, middle)
+        await editor.validateMasks()
+        #expect(editor.snapshot == original)
+        #expect(editor.model.draft.redactionInterrupted && !editor.canDeliver)
+        #expect(throws: PixelRedactions.Failure.invalid) { try editor.model.draft.sanitized() }
+        editor.redact()
+        drag(editor, start, CGPoint(x: 200, y: 100))
+        await editor.validateMasks()
+        #expect(editor.canDeliver)
+    }
+
     @Test(
         "Both arrow orders block sharing. Moving, removing and undoing preserve exactly the intended mark",
         arguments: [true, false])
@@ -223,5 +248,26 @@ extension RedactionEditingTests {
         #expect(editor.model.draft.pins.isEmpty && !editor.canDeliver)
         await editor.validateMasks()
         #expect(editor.canDeliver && editor.conflicts.isEmpty)
+    }
+}
+
+extension RedactionEditingTests {
+    @Test("The canvas describes the active redaction action and restores pin help")
+    func redactionAccessibility() throws {
+        let editor = try session()
+        let surface = CanvasInput.Surface(editor: editor)
+        editor.redact()
+        surface.updateCanvasAccessibility()
+        #expect(surface.accessibilityValue() as? String == "Redact")
+        #expect(surface.accessibilityHelp()?.contains("add a redaction") == true)
+        editor.addCenteredMask()
+        surface.updateCanvasAccessibility()
+        #expect(surface.accessibilityHelp()?.contains("move the redaction") == true)
+        editor.resizeCorner = 1
+        surface.updateCanvasAccessibility()
+        #expect(surface.accessibilityHelp()?.contains("resize the redaction") == true)
+        editor.choose(.pin)
+        surface.updateCanvasAccessibility()
+        #expect(surface.accessibilityHelp()?.contains("edits a pin") == true)
     }
 }

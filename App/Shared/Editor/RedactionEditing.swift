@@ -162,13 +162,14 @@ extension EditorSession {
         case .draw:
             let mask = Shot.Mask(rect: rect)
             model.draft.masks.append(mask)
+            // Only a new rectangle or explicit cancellation resolves an interrupted gesture.
+            model.draft.redactionInterrupted = false
             selection = mask.id
             resizeCorner = nil
         case .adjust(let mask, _):
             guard let index = model.draft.masks.firstIndex(where: { $0.id == mask.id }) else { return }
             model.draft.masks[index].rect = rect
         }
-        model.draft.redactionInterrupted = false
         redacting = false
         lastMaskRemoved = false
         record(before)

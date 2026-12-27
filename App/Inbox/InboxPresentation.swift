@@ -1,6 +1,12 @@
 import Foundation
 
 extension InboxModel {
+    var discardMessage: String? {
+        if verifyingSave { return "This discards only the open draft. The saved version is still unknown." }
+        guard !draft.masks.isEmpty else { return nil }
+        return reopening ? "The saved original will remain unchanged." : "Nothing will be added to the inbox."
+    }
+
     var committedDraft: Bool {
         snapshot.captures.contains { $0.id == draft.id && $0.revision == draft.writeID }
     }

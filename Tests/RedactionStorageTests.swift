@@ -19,15 +19,16 @@ extension InboxStoreTests {
         let marker = RedactionJournal.url(in: directory)
         let data = try Data(contentsOf: marker)
         #expect(data.range(of: Data("Move this label".utf8)) == nil)
+        let reader = InboxStore(directory: directory)
+        try #require(FileManager.default.fileExists(atPath: marker.path))
+        let result = try await reader.loadForLaunch()
+        #expect(result.snapshot.captures.first?.revision == draft.writeID)
+        #expect(!FileManager.default.fileExists(atPath: marker.path))
         var altered = draft
         altered.masks.removeAll()
         await #expect(throws: InboxError.changed) {
             try await writer.save(altered, editing: false, reportID: report)
         }
-        let reader = InboxStore(directory: directory)
-        let result = try await reader.loadForLaunch()
-        #expect(result.snapshot.captures.first?.revision == draft.writeID)
-        #expect(!FileManager.default.fileExists(atPath: marker.path))
         let retry = try await reader.save(draft, editing: false, reportID: report, consent: consent)
         #expect(retry.reports.first?.members == [draft.id] && retry.captures.count == 1)
         let clean = try await reader.open(draft.id)
@@ -120,6 +121,28 @@ extension InboxStoreTests {
         #expect(model.editing && !model.verifyingSave && model.draft.masks == original.masks)
         await model.save(consent: model.consent)
         #expect(!model.editing && model.active?.members == [original.id])
+    }
+
+    @MainActor
+    @Test("Discard and quit warn about an unknown outcome after a committed replacement fails verification")
+    func uncertainReplacement() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let original = try shot()
+        let initial = InboxStore(directory: directory)
+        _ = try await initial.save(original, editing: false, reportID: nil)
+        let store = InboxStore(
+            directory: directory,
+            readback: { folder in
+                try Data("broken".utf8).write(to: RedactionJournal.url(in: folder))
+                throw CocoaError(.fileReadCorruptFile)
+            })
+        let model = InboxModel(store: store)
+        await model.open(original.id)
+        model.draft.masks = [.init(rect: CGRect(x: 200, y: 50, width: 20, height: 10))]
+        #expect(model.discardMessage == "The saved original will remain unchanged.")
+        await model.save(consent: model.consent)
+        try #require(model.verifyingSave && model.reopening)
+        #expect(model.discardMessage == "This discards only the open draft. The saved version is still unknown.")
     }
 
     @MainActor

@@ -114,13 +114,7 @@ struct InboxView: View {
             Button("Keep Editing", role: .cancel) {}
             Button("Discard", role: .destructive) { model.discard() }
         } message: {
-            if model.verifyingSave {
-                Text("This discards only the open draft. The saved version is still unknown.")
-            } else if !model.draft.masks.isEmpty {
-                Text(
-                    model.reopening
-                        ? "The saved original will remain unchanged." : "Nothing will be added to the inbox.")
-            }
+            if let message = model.discardMessage { Text(message) }
         }
     }
 

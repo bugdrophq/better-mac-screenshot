@@ -10,15 +10,7 @@ struct CanvasInput: NSViewRepresentable {
     func updateNSView(_ view: Surface, context: Context) {
         view.enabled = enabled
         view.drawing = editor.model.tool == .draw
-        if let mask = editor.selectedMask {
-            view.setAccessibilityValue("Redaction, \(Int(mask.rect.width)) by \(Int(mask.rect.height)) pixels")
-        } else if let pin = editor.selectedPin {
-            let point = pin.position
-            view.setAccessibilityValue(
-                "Pin at \(point.x.rounded().formatted()), \(point.y.rounded().formatted()) pixels")
-        } else {
-            view.setAccessibilityValue(editor.model.tool.rawValue)
-        }
+        view.updateCanvasAccessibility()
         if editor.editingNote == nil && enabled {
             view.requestFocus()
         }
@@ -57,8 +49,28 @@ struct CanvasInput: NSViewRepresentable {
             setAccessibilityElement(true)
             setAccessibilityRole(.group)
             setAccessibilityLabel("Annotation canvas")
-            setAccessibilityHelp(
-                "Return adds or edits a pin. Arrow keys move a selected pin. Hold Shift for 10 pixels.")
+            updateCanvasAccessibility()
+        }
+
+        func updateCanvasAccessibility() {
+            if editor.redacting {
+                setAccessibilityValue("Redact")
+                setAccessibilityHelp("Press Return to add a redaction at the center.")
+            } else if let mask = editor.selectedMask {
+                setAccessibilityValue("Redaction, \(Int(mask.rect.width)) by \(Int(mask.rect.height)) pixels")
+                let action = editor.resizeCorner == nil ? "move the redaction" : "resize the redaction"
+                setAccessibilityHelp("Arrow keys \(action). Hold Shift for 10 pixels.")
+            } else {
+                if let pin = editor.selectedPin {
+                    let horizontal = pin.position.x.rounded().formatted()
+                    let vertical = pin.position.y.rounded().formatted()
+                    setAccessibilityValue("Pin at \(horizontal), \(vertical) pixels")
+                } else {
+                    setAccessibilityValue(editor.model.tool.rawValue)
+                }
+                setAccessibilityHelp(
+                    "Return adds or edits a pin. Arrow keys move a selected pin. Hold Shift for 10 pixels.")
+            }
         }
 
         required init?(coder: NSCoder) { nil }

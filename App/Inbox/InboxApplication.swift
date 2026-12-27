@@ -181,8 +181,8 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         show()
         let alert = NSAlert()
         alert.messageText = "Discard unsaved changes and quit?"
-        if model.reopening && !model.draft.masks.isEmpty {
-            alert.informativeText = "The saved original will remain unchanged."
+        if let message = model.discardMessage {
+            alert.informativeText = message
         }
         alert.addButton(withTitle: "Keep Editing")
         alert.addButton(withTitle: "Discard and Quit").hasDestructiveAction = true
