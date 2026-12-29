@@ -1,0 +1,134 @@
+/* Reading pages share the landing page's masthead, type, and colors. */
+html {
+  scroll-snap-type: none;
+  scroll-padding-top: calc(var(--header-height) + 24px);
+}
+.info {
+  width: min(1080px, 89%);
+  margin: clamp(42px, 6vw, 84px) auto clamp(68px, 9vw, 120px);
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(272px, 1fr);
+  gap: 0 clamp(48px, 7vw, 108px);
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.info h1 {
+  font-size: clamp(46px, 6vw, 76px);
+}
+.info h1 em {
+  display: inline;
+}
+.info h2 {
+  font-size: clamp(28px, 3vw, 36px);
+  margin: 40px 0 14px;
+  line-height: 1.12;
+}
+.info p {
+  line-height: 1.6;
+  margin-top: 12px;
+}
+.info .lead {
+  font-size: clamp(18px, 1.7vw, 21px);
+  max-width: none;
+  margin: 20px 0 34px;
+}
+.info a,
+.sibling {
+  color: var(--strong);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.sibling {
+  font-size: 15px;
+  padding: 12px 0;
+}
+.info a:hover,
+.sibling:hover {
+  text-decoration-thickness: 2px;
+}
+.info aside {
+  grid-area: 1 / 2 / span 2;
+  position: sticky;
+  top: calc(var(--header-height) + 32px);
+  padding: clamp(20px, 2vw, 32px);
+  background: #fff0e7;
+  border-top: 3px solid var(--red);
+  font-size: 16px;
+}
+.info aside h2 {
+  margin: 0 0 12px;
+  font-size: 27px;
+}
+.info aside a {
+  display: inline-block;
+  padding: 6px 0;
+}
+.info aside ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.info aside p + p {
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.info article > h2:first-child {
+  margin-top: 0;
+}
+.info details {
+  border-block-start: 1px solid var(--rule);
+  padding: 0 1px;
+}
+.info details:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.info summary {
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  padding-block: 18px;
+}
+.info summary::marker {
+  color: var(--red);
+}
+.info details[open] {
+  padding-bottom: 22px;
+}
+.info details[open] summary {
+  color: var(--strong);
+  padding-bottom: 0;
+}
+.info kbd {
+  display: inline-block;
+  font: 600 0.9em Space, system-ui, sans-serif;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  padding: 0 5px;
+  background: white;
+}
+@media (max-width: 850px) {
+  .info {
+    display: block;
+    max-width: 650px;
+  }
+  .info aside {
+    position: static;
+    margin-bottom: 36px;
+  }
+  .info aside ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+  }
+}
+@media (max-height: 600px) {
+  .info aside {
+    position: static;
+  }
+}
+@media (max-width: 390px) {
+  .sibling { font-size: 14px; }
+  nav .brand { font-size: 18px; }
+}

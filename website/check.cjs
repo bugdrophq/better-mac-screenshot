@@ -124,6 +124,69 @@ async function verifySections(page) {
   assert.deepEqual(await scrolling(), ["auto", "none"]);
 }
 
+async function checkHelpPages(browser, options) {
+  const page = await browser.newPage({ ...options, javaScriptEnabled: false });
+  const issues = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).origin !== new URL(url).origin) issues.push(r.url());
+  });
+  page.on("response", (r) => {
+    if (!r.ok() && r.status() !== 304) issues.push(r.status() + " " + r.url());
+  });
+  for (const name of ["support", "privacy"]) {
+    await page.goto(url);
+    await page.locator(`footer a[href="/${name}/"]`).click();
+    assert.equal(page.url(), url + name + "/");
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"),
+      `https://better-screenshot.bugdrop.dev/${name}/`);
+    assert(await page.locator('main a[href="mailto:support@bugdrop.dev"]').first().isVisible());
+    assert.equal(await page.locator("h1").count(), 1);
+    for (const width of [1440, 900, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        name + " overflow at " + width);
+      assert.equal(await page.locator("h1 em").evaluate((el) => getComputedStyle(el).display), "inline");
+    }
+    if (name === "support") {
+      const redact = page.locator("details").filter({ hasText: "permanently hide" });
+      await redact.locator("summary").click();
+      assert.match((await redact.innerText()).replace(/\s+/g, " "), /choose Save\. Confirm with Save & Redact/);
+      const sharing = page.locator("details").filter({ hasText: "share screenshots with comments" });
+      await sharing.locator("summary").click();
+      assert.match((await sharing.innerText()).replace(/\s+/g, " "), /Export PNG….*Include comments.*Copy PNG.*Save PNG…/);
+      const summary = page.locator("#permissions summary");
+      await summary.focus();
+      await page.keyboard.press("Enter");
+      assert(await page.locator("#permissions p").first().isVisible());
+      await page.keyboard.press("Enter");
+      assert(!(await page.locator("#permissions p").first().isVisible()));
+    } else {
+      assert.equal(await page.locator("time").getAttribute("datetime"), "2026-12-29");
+      assert.match(await page.locator("article").innerText(), /Google Workspace/);
+      assert.match(await page.locator("#website + p").innerText(), /Cloudflare/);
+      const policy = await page.locator("article #support + p").innerText();
+      assert.equal(
+        policy.replace(/\s+/g, " ").trim(),
+        "We use the information you send to support to respond to your request. " +
+          "We delete support emails and attachments when your issue is resolved. " +
+          "To request earlier deletion, email support@bugdrop.dev.",
+      );
+      for (const link of await page.locator("aside a").all()) {
+        const anchor = await link.getAttribute("href");
+        assert.equal(await page.locator(anchor).count(), 1);
+        await link.click();
+        assert.equal(new URL(page.url()).hash, anchor);
+      }
+    }
+    await page.locator("header .sibling").click();
+    assert.equal(page.url(), url + (name === "privacy" ? "support/" : "privacy/"));
+    await page.locator("header .brand").click();
+    assert.equal(page.url(), url);
+  }
+  assert.deepEqual(issues, []);
+  await page.close();
+}
+
 async function verify(browser) {
   const options = {
     colorScheme: "light",
@@ -131,6 +194,7 @@ async function verify(browser) {
     hasTouch: true,
     viewport: { width: 1440, height: 900 },
   };
+  await checkHelpPages(browser, options);
   const page = await browser.newPage(options);
   page.setDefaultTimeout(4500);
   const issues = [];
