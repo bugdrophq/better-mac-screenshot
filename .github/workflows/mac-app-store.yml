@@ -1,0 +1,91 @@
+name: Mac App Store
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Upload a new build or submit a tested draft
+        type: choice
+        options: [upload, submit]
+        default: upload
+        required: true
+      commit:
+        description: Full reviewed commit of the selected stable tag
+        type: string
+        required: true
+      build:
+        description: New build number for upload or tested build number for submit
+        type: string
+        required: true
+      tested_build_id:
+        description: Submit only. Apple build resource ID from the tested upload
+        type: string
+      draft_id:
+        description: Submit only. Single-item App Review draft ID
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: bugdrop-mac-app-store
+  cancel-in-progress: false
+
+env:
+  STORE_OPERATION: ${{ inputs.operation }}
+  STORE_COMMIT: ${{ inputs.commit }}
+  STORE_BUILD: ${{ inputs.build }}
+  TESTED_BUILD_ID: ${{ inputs.tested_build_id }}
+  DRAFT_ID: ${{ inputs.draft_id }}
+
+jobs:
+  validate:
+    if: >-
+      vars.STORE_ENABLED == 'true' && github.repository == 'bugdrophq/better-mac-screenshot' &&
+      github.ref_type == 'tag' && github.ref_protected && startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check reviewed tag, inputs and main checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/distribution/store_dispatch.py check
+      - run: |
+          make tools
+          make check
+          git diff --exit-code -- BetterMacScreenshot.xcodeproj
+
+  deliver:
+    needs: validate
+    environment: ${{ inputs.operation == 'submit' && 'store-review' || 'store-upload' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recheck after environment approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/distribution/store_dispatch.py check
+      - name: Archive with an existing development identity
+        if: inputs.operation == 'upload'
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          STORE_DEVELOPMENT_P12: ${{ secrets.STORE_DEVELOPMENT_P12 }}
+          STORE_DEVELOPMENT_PASSWORD: ${{ secrets.STORE_DEVELOPMENT_PASSWORD }}
+        run: bash scripts/distribution/store-archive.sh
+      - name: Perform the approved Store operation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          STORE_KEY_ID: ${{ secrets.STORE_KEY_ID }}
+          STORE_ISSUER_ID: ${{ secrets.STORE_ISSUER_ID }}
+          STORE_PRIVATE_KEY: ${{ secrets.STORE_PRIVATE_KEY }}
+        run: python3 -B scripts/distribution/store_dispatch.py deliver
