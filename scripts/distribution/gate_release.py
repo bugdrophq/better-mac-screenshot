@@ -39,6 +39,10 @@ def verify_revision(sha, release, qa):
         # cut-release uses lightweight tags. Reject moved tags and annotated tag objects.
         ref = api("git/ref/tags/" + release.tag)["object"]
         require(ref["type"] == "commit" and ref["sha"] == sha, "Release tag changed")
+    verify_checks(sha)
+
+
+def verify_checks(sha):
     pulls = api(f"commits/{sha}/pulls")
     require(any(p["merged_at"] and p["base"]["ref"] == "main" and p["merge_commit_sha"] == sha for p in pulls),
             "Expected a merged main PR")

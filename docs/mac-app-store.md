@@ -58,3 +58,94 @@ do not establish that cloud distribution, validation or upload succeeded.
 Validate before upload. Use the standard distribution option for a build intended for
 both internal TestFlight and App Review. Test the sample, real capture, permission recovery
 and beta-library migration on the test Mac with a recoverable backup.
+
+## Manual Store workflow
+
+[Mac App Store](../.github/workflows/mac-app-store.yml) runs only on explicit dispatch.
+A GitHub release or tag push never triggers it. The direct-download workflow still
+handles version tags. Never cut a second tag just to retry the Store path.
+
+### Activation by the repository owner
+
+Keep STORE_ENABLED unset until the following setup is complete. A skipped validation
+job means no delivery took place. Check the deliver step and App Store Connect itself.
+
+1. Keep creation, updates and deletion restricted for v* tags. Require protected
+   main PRs, the queue, Quality and CodeQL. Dispatch only a lightweight stable tag
+   cut from a reviewed main merge that already contains this workflow.
+2. Create two GitHub environments named store-upload and store-review. Restrict
+   each to selected v* tags only and require a trusted reviewer. Keep secrets
+   environment-scoped. Approve only the reviewed commit and intended operation.
+3. In each environment provide STORE_KEY_ID, STORE_ISSUER_ID and STORE_PRIVATE_KEY
+   (raw multiline .p8) as secrets for an authorized App Store Connect team API key.
+   Use separate keys with the minimum role for each operation. The upload key needs
+   Xcode cloud signing and provisioning access for this team. The review key must
+   be able to submit the app. Keep the direct signing credentials separate.
+4. In store-upload set the APPLE_TEAM_ID variable and provide STORE_DEVELOPMENT_P12
+   (base64 Apple Development identity and private key) and STORE_DEVELOPMENT_PASSWORD
+   as secrets. The disposable runner imports the identity into a temporary keychain.
+   The archive uses the existing identity without provisioning updates. Export uses
+   automatic distribution signing with provisioning updates allowed. Confirm the
+   team's permissions and the hosted Xcode version before the first authorized upload.
+5. Set the repository variable STORE_ENABLED to true only when ready. Keep it off
+   during initial setup. To stop future deliveries disable it and separately inspect
+   queued and running jobs. A variable change does not cancel active jobs.
+
+### Upload and test
+
+Substitute a real stable tag and its full reviewed commit. Choose a new positive
+decimal build above all previous Mac builds, Apple uploads and the latest direct
+workflow run number. Avoid simultaneous manual uploads or direct releases. The two
+channels have independent counters. The Store check does not reserve a DMG number.
+
+```sh
+gh workflow run mac-app-store.yml --ref "$TAG" -f operation=upload \
+  -f commit="$COMMIT" -f build="$BUILD"
+```
+
+The default operation is upload. Both paths check the tag, SHA, merged main
+provenance and main checks, then run make check before environment approval.
+The upload path verifies the signed archive again and refuses to upload on
+ambiguous history, including more than 200 records per checked Apple collection.
+Xcode uploads a Store-eligible build without renumbering it. Verify processing
+in App Store Connect. Record the run, tag, SHA, version, build number and Apple
+build resource ID together. Processing and testing are separate from upload.
+
+### Submit an existing tested draft
+
+Run the acceptance checks above using that TestFlight build. Prepare the version,
+screenshots, review details, privacy and export answers in App Store Connect.
+Check the metadata and select **Manually release this version**. Select the exact
+tested build and use **Add for Review**. Keep just the macOS version in the draft.
+Obtain its ID from the [ready submissions](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-reviewsubmissions)
+for the app. Use the **build resource ID**, distinct from its build number.
+The reviewer must compare both IDs with the testing record and app draft.
+Apple's build record alone does not establish the Git SHA. Avoid concurrent edits
+from approval through receipt.
+
+```sh
+gh workflow run mac-app-store.yml --ref "$TAG" -f operation=submit \
+  -f commit="$COMMIT" -f build="$BUILD" \
+  -f tested_build_id="$BUILD_ID" -f draft_id="$DRAFT_ID"
+```
+
+This operation never rebuilds for distribution, uploads, switches builds or releases.
+It checks the matching macOS version, manual release, selected valid Store build,
+current encryption policy, English (U.S.) description, keywords and support URL.
+Apple validates the full listing. Only a matching single-item ready draft can be
+[submitted](https://developer.apple.com/documentation/appstoreconnectapi/patch-v1-reviewsubmissions-_id_).
+Verify the receipt and release mode in App Store Connect. Keep public release separate.
+
+### Recovery and verification
+
+Run make distribution-tests, actionlint on the workflow and shellcheck on
+scripts/distribution/store-archive.sh. These use simulated Apple responses and signing
+tools. They do not demonstrate access to a live Apple team or hosted signing.
+
+After a failure, cancellation or lost response, inspect the original Apple upload,
+build and submission before any retry. A successful upload may still be processing.
+Never retry a queued submission. For metadata corrections reuse the tested build,
+prepare a fresh ready draft when Apple allows it and dispatch submit only. Code
+changes require another reviewed commit, new version tag and build, then retesting.
+Do not move the original tag. If the workflow itself requires a fix, older tags retain
+their own workflow code. Use the manual Organizer or App Store Connect path for those.
