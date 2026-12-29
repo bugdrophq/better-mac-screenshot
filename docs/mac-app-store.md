@@ -65,18 +65,51 @@ and beta-library migration on the test Mac with a recoverable backup.
 A GitHub release or tag push never triggers it. The direct-download workflow still
 handles version tags. Never cut a second tag just to retry the Store path.
 
+### Credential-free rehearsal
+
+Dispatch [Mac App Store rehearsal](../.github/workflows/store-rehearsal.yml)
+on protected main. This is a separate workflow with read-only repository access,
+no deployment environment and no Apple credentials.
+
+```sh
+gh workflow run store-rehearsal.yml --ref main
+```
+
+Confirm the run uses the expected main commit. If main moves before checkout,
+the job stops. Review the new revision before starting again. The hosted Mac runs
+pinned actionlint and ShellCheck, generates a disposable test key for local altool
+parsing, runs make check, checks project regeneration and verifies an unsigned
+universal Store archive including its privacy manifest. The v0.0.1 and 1 labels
+are test inputs only. The job creates no tags, uploads no artifacts and makes
+no requests to App Store Connect. A pass covers the build and runner tooling.
+Live signing, Apple permissions, processing and review still require separate checks.
+
 ### Activation by the repository owner
 
-Keep STORE_ENABLED unset until the following setup is complete. A skipped validation
-job means no delivery took place. Check the deliver step and App Store Connect itself.
+Leave both repository variables unset during setup. A blocked dispatch fails
+validation before requesting a protected environment. Check the deliver step
+and App Store Connect before concluding that delivery succeeded.
+
+| Intended access | STORE_ENABLED | STORE_REVIEW_ENABLED |
+| --- | --- | --- |
+| Rehearsal only | unset | unset |
+| Upload only | true | unset |
+| Upload and explicit review submission | true | true |
+
+Use the exact lowercase value `true`. The second switch alone enables nothing.
+The submit operation still needs a separate dispatch and environment approval.
 
 1. Keep creation, updates and deletion restricted for v* tags. Require protected
    main PRs, the queue, Quality and CodeQL. Dispatch only a lightweight stable tag
-   cut from a reviewed main merge that already contains this workflow.
+   cut from a reviewed main merge that contains both switches. Check the
+   tagged workflow and helper before approval. Older tags keep their original
+   code and may lack the separate review switch.
 2. Create two GitHub environments named store-upload and store-review. Restrict
-   each to selected v* tags only and require a trusted reviewer. Keep secrets
-   environment-scoped. Approve only the reviewed commit and intended operation.
-3. In each environment provide STORE_KEY_ID, STORE_ISSUER_ID and STORE_PRIVATE_KEY
+   each to selected v* tags only and require a trusted reviewer. Disable admin
+   bypass. A sole maintainer must be allowed to approve their own dispatch.
+   Keep secrets environment-scoped and leave store-review empty until needed.
+   Approve only the reviewed commit and intended operation.
+3. For each operation being enabled, provide in its environment STORE_KEY_ID, STORE_ISSUER_ID and STORE_PRIVATE_KEY
    (raw multiline .p8) as secrets for an authorized App Store Connect team API key.
    Use separate keys with the minimum role for each operation. The upload key needs
    Xcode cloud signing and provisioning access for this team. The review key must
@@ -87,9 +120,9 @@ job means no delivery took place. Check the deliver step and App Store Connect i
    The archive uses the existing identity without provisioning updates. Export uses
    automatic distribution signing with provisioning updates allowed. Confirm the
    team's permissions and the hosted Xcode version before the first authorized upload.
-5. Set the repository variable STORE_ENABLED to true only when ready. Keep it off
-   during initial setup. To stop future deliveries disable it and separately inspect
-   queued and running jobs. A variable change does not cancel active jobs.
+5. Enable only the approved operation set in the table. To stop future
+   deliveries unset both switches and separately inspect queued, waiting and
+   running jobs. A variable change does not cancel active jobs.
 
 ### Upload and test
 
@@ -138,9 +171,10 @@ Verify the receipt and release mode in App Store Connect. Keep public release se
 
 ### Recovery and verification
 
-Run make distribution-tests, actionlint on the workflow and shellcheck on
-scripts/distribution/store-archive.sh. These use simulated Apple responses and signing
-tools. They do not demonstrate access to a live Apple team or hosted signing.
+Run make distribution-tests for simulated Apple responses and signing tools.
+On an Apple silicon Mac, run `bash scripts/distribution/lint-store.sh` and
+`python3 -B scripts/distribution/rehearse_token.py` to check the Store workflows,
+shell scripts and local token generation. No Apple account is needed.
 
 After a failure, cancellation or lost response, inspect the original Apple upload,
 build and submission before any retry. A successful upload may still be processing.

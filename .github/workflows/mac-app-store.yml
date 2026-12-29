@@ -33,6 +33,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  STORE_ENABLED: ${{ vars.STORE_ENABLED }}
+  STORE_REVIEW_ENABLED: ${{ vars.STORE_REVIEW_ENABLED }}
   STORE_OPERATION: ${{ inputs.operation }}
   STORE_COMMIT: ${{ inputs.commit }}
   STORE_BUILD: ${{ inputs.build }}
@@ -41,20 +43,33 @@ env:
 
 jobs:
   validate:
-    if: >-
-      vars.STORE_ENABLED == 'true' && github.repository == 'bugdrophq/better-mac-screenshot' &&
-      github.ref_type == 'tag' && github.ref_protected && startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-26
     timeout-minutes: 25
+    outputs:
+      target: ${{ steps.gate.outputs.target }}
     steps:
+      - name: Reject disabled operations and unsupported refs before checkout
+        if: >-
+          github.repository != 'bugdrophq/better-mac-screenshot' ||
+          github.ref_type != 'tag' || !github.ref_protected || !startsWith(github.ref, 'refs/tags/v') ||
+          vars.STORE_ENABLED != 'true' ||
+          (inputs.operation != 'upload' && inputs.operation != 'submit') ||
+          (inputs.operation == 'submit' && vars.STORE_REVIEW_ENABLED != 'true')
+        run: |
+          echo 'Store dispatch blocked. Use a protected stable tag and an enabled operation. Upload requires STORE_ENABLED. Submit also requires STORE_REVIEW_ENABLED.' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Check reviewed tag, inputs and main checks
+        id: gate
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B scripts/distribution/store_dispatch.py check
+      - name: Explain a rejected candidate
+        if: failure() && steps.gate.outcome == 'failure'
+        run: echo 'Store validation failed. Check the stable tag, commit, build, operation, draft inputs and main checks in the gate log. No delivery was requested.' >> "$GITHUB_STEP_SUMMARY"
       - run: |
           make tools
           make check
@@ -62,7 +77,11 @@ jobs:
 
   deliver:
     needs: validate
-    environment: ${{ inputs.operation == 'submit' && 'store-review' || 'store-upload' }}
+    if: >-
+      needs.validate.result == 'success' && vars.STORE_ENABLED == 'true' &&
+      ((inputs.operation == 'upload' && needs.validate.outputs.target == 'store-upload') ||
+       (inputs.operation == 'submit' && vars.STORE_REVIEW_ENABLED == 'true' && needs.validate.outputs.target == 'store-review'))
+    environment: ${{ needs.validate.outputs.target }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
