@@ -3,6 +3,8 @@
 Normal builds and `make check` use local ad hoc signing. The shipping workflow operates
 on a fresh universal archive in a disposable workspace. Keep the Debug override local.
 
+For the separate Mac App Store archive, see [Mac App Store distribution](mac-app-store.md).
+
 ## Signing contract
 
 Only an authorized release operator should run `scripts/distribution/signing.py`.

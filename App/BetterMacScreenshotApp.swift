@@ -40,11 +40,27 @@ struct BetterMacScreenshotApp: App {
                 Button("Show Welcome") { application.showWelcome() }
                     .disabled(!application.model.canReplayWelcome)
             }
+            CommandGroup(replacing: .help) {
+                Button("Better Screenshot Support") { show(.support) }
+                Button("Privacy Policy") { show(.privacy) }
+            }
             CommandGroup(after: .newItem) {
                 Button("Show Inbox") { application.show() }.keyboardShortcut("i")
                 Button("Capture Screenshot") { application.capture() }.keyboardShortcut("n")
                     .disabled(application.model.preventsCapture || application.model.live.busy)
             }
         }
+    }
+
+    private func show(_ page: HelpPage) {
+        let alert = NSAlert()
+        if FixtureSession.id != nil {
+            alert.messageText = "Link preview · Offline QA"
+        } else {
+            if page.open(using: { NSWorkspace.shared.open($0) }) { return }
+            alert.messageText = "Couldn’t open your browser"
+        }
+        alert.informativeText = page.address
+        alert.runModal()
     }
 }

@@ -60,7 +60,7 @@ def check_info(info, release):
         require(info.get(key) == value, f"Unexpected {key}, expected {value}")
 
 
-def verify_app(app, release):
+def verify_payload(app, release):
     contents = app / "Contents"
     check_info(plistlib.loads((contents / "Info.plist").read_bytes()), release)
     for name in (f"{ICON_NAME}.icns", "Assets.car"):
@@ -71,6 +71,10 @@ def verify_app(app, release):
     for arch in archs:
         load = subprocess.check_output(["xcrun", "vtool", "-arch", arch, "-show-build", binary], text=True)
         require(re.search(r"\bminos\s+15\.0(?:\.0)?\s*$", load, re.M), f"Unexpected deployment target for {arch}")
+
+
+def verify_app(app, release):
+    verify_payload(app, release)
     subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
 
 
