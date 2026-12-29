@@ -53,3 +53,37 @@ func existingPreferences() throws {
     welcome.loaded(existingLibrary: true)
     #expect(!welcome.showing && !welcome.offers(.capture) && welcome.offers(.pin))
 }
+
+@Test("Help links open only the public product pages and handle a missing browser")
+func publicHelpLinks() {
+    for page in [HelpPage.privacy, HelpPage.support] {
+        let path = page == .privacy ? "privacy" : "support"
+        let address = "https://better-screenshot.bugdrop.dev/\(path)/"
+        var requests = [String]()
+        for accepted in [true, false] {
+            let opened = page.open { url in
+                requests.append(url.absoluteString)
+                return accepted
+            }
+            #expect(opened == accepted)
+        }
+        #expect(requests == [address, address])
+    }
+}
+
+@Test("The app bundles its privacy manifest and declares only app preferences and file timestamps")
+func bundledPrivacyManifest() throws {
+    let path = try #require(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+    let raw = try PropertyListSerialization.propertyList(from: Data(contentsOf: path), format: nil)
+    let manifest = try #require(raw as? [String: Any])
+    #expect(manifest["NSPrivacyTracking"] as? Bool == false)
+    #expect((manifest["NSPrivacyCollectedDataTypes"] as? [Any])?.isEmpty == true)
+    let categories = try #require(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+    let expected = ["UserDefaults": ["CA92.1"], "FileTimestamp": ["C617.1"]]
+    #expect(categories.count == expected.count)
+    for (name, reasons) in expected {
+        let category = "NSPrivacyAccessedAPICategory" + name
+        let entry = try #require(categories.first { $0["NSPrivacyAccessedAPIType"] as? String == category })
+        #expect(entry["NSPrivacyAccessedAPITypeReasons"] as? [String] == reasons)
+    }
+}

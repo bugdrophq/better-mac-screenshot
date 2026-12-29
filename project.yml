@@ -3,6 +3,10 @@ options:
   bundleIdPrefix: dev.bugdrop
   deploymentTarget:
     macOS: "15.0"
+configs:
+  Debug: debug
+  Release: release
+  Store: release
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -24,6 +28,7 @@ targets:
         buildPhase: resources
     configFiles:
       Debug: Config/LocalSigning.xcconfig
+      Store: Config/Store.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.bugdrop.BetterMacScreenshot
@@ -61,6 +66,12 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: YES
 schemes:
+  BetterScreenshotStore:
+    build:
+      targets:
+        BetterMacScreenshot: [archive]
+    archive:
+      config: Store
   BetterMacScreenshot:
     build:
       targets:
