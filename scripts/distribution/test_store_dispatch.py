@@ -16,7 +16,7 @@ SHA = "b" * 40
 RELEASE = Release("v1.2.3", "23")
 ENV = dict(GITHUB_REPOSITORY=REPO, GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF_PROTECTED="true",
            GITHUB_REF="refs/tags/v1.2.3", GITHUB_REF_NAME="v1.2.3", GITHUB_SHA=SHA, STORE_COMMIT=SHA,
-           STORE_OPERATION="upload", STORE_BUILD="23", DRAFT_ID="", TESTED_BUILD_ID="",
+           STORE_ENABLED="true", STORE_OPERATION="upload", STORE_BUILD="23", DRAFT_ID="", TESTED_BUILD_ID="",
            RUNNER_OS="macOS", RUNNER_ENVIRONMENT="github-hosted")
 
 
@@ -35,14 +35,14 @@ class DispatchTests(unittest.TestCase):
         api.side_effect = [runs, ref, history]
         self.assertEqual(check(ENV), RELEASE)
         checks.assert_called_once_with(SHA)
-        review = dict(ENV, STORE_OPERATION="submit", DRAFT_ID="draft", TESTED_BUILD_ID="123")
+        review = dict(ENV, STORE_REVIEW_ENABLED="true", STORE_OPERATION="submit", DRAFT_ID="draft", TESTED_BUILD_ID="123")
         api.side_effect = [ref, history]
         self.assertEqual(check(review), RELEASE)
         for fields in [dict(GITHUB_REF="refs/heads/main"), dict(GITHUB_REF_PROTECTED="false"),
                        dict(GITHUB_REF_NAME="v1.2.3-beta.1", GITHUB_REF="refs/tags/v1.2.3-beta.1"),
                        dict(GITHUB_EVENT_NAME="push"), dict(STORE_COMMIT="a" * 40), dict(STORE_BUILD="0"),
-                       dict(STORE_OPERATION="submit"), dict(STORE_OPERATION="release"), dict(DRAFT_ID="draft"),
-                       dict(STORE_OPERATION="submit", DRAFT_ID="../other", TESTED_BUILD_ID="123")]:
+                       dict(STORE_OPERATION="submit", STORE_REVIEW_ENABLED="true"), dict(STORE_OPERATION="release"), dict(DRAFT_ID="draft"),
+                       dict(STORE_OPERATION="submit", STORE_REVIEW_ENABLED="true", DRAFT_ID="../other", TESTED_BUILD_ID="123")]:
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 check(dict(ENV, **fields))
         for responses in [[dict(workflow_runs=[dict(run_number=23)])],
@@ -51,6 +51,53 @@ class DispatchTests(unittest.TestCase):
             api.side_effect = responses
             with self.assertRaises(ValueError):
                 check(ENV)
+
+    @patch("store_dispatch.Connect")
+    @patch("store_dispatch.api")
+    @patch("store_dispatch.subprocess.check_output")
+    def test_blocked_operations_never_select_an_environment_or_contact_apple(self, git, api, connect):
+        for operation in ("upload", "submit", "Submit", "other", ""):
+            for enabled in (None, "false", "true"):
+                for review in (None, "false", "true"):
+                    if enabled == "true" and (operation == "upload" or (operation == "submit" and review == "true")):
+                        continue
+                    env = dict(ENV, STORE_OPERATION=operation)
+                    if enabled is None:
+                        del env["STORE_ENABLED"]
+                    else:
+                        env["STORE_ENABLED"] = enabled
+                    if review is not None:
+                        env["STORE_REVIEW_ENABLED"] = review
+                    if operation == "submit":
+                        env.update(TESTED_BUILD_ID="123", DRAFT_ID="draft")
+                    for mode in ("check", "deliver"):
+                        with self.subTest(operation=operation, enabled=enabled, review=review, mode=mode):
+                            with self.assertRaises(ValueError):
+                                main(mode, env)
+        git.assert_not_called()
+        api.assert_not_called()
+        connect.assert_not_called()
+
+    @patch("store_dispatch.verify_checks")
+    @patch("store_dispatch.api")
+    @patch("store_dispatch.subprocess.check_output", return_value=SHA)
+    def test_only_validated_dispatches_emit_the_intended_target(self, git, api, checks):
+        ref = dict(object=dict(type="commit", sha=SHA))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "output"
+            env = dict(ENV, GITHUB_OUTPUT=str(path))
+            api.side_effect = [dict(workflow_runs=[dict(run_number=22)]), ref, dict(status="identical")]
+            main("check", env)
+            self.assertEqual(path.read_text(), "target=store-upload\n")
+            env.update(STORE_OPERATION="submit", STORE_REVIEW_ENABLED="true", TESTED_BUILD_ID="123", DRAFT_ID="draft")
+            api.side_effect = [ref, dict(status="ahead")]
+            main("check", env)
+            self.assertEqual(path.read_text(), "target=store-upload\ntarget=store-review\n")
+            checks.side_effect = ValueError("missing main check")
+            api.side_effect = [ref, dict(status="ahead")]
+            with self.assertRaisesRegex(ValueError, "missing main check"):
+                main("check", env)
+            self.assertEqual(len(path.read_text().splitlines()), 2)
 
     @patch("store_dispatch.subprocess.run")
     @patch("store_dispatch.verify_store")

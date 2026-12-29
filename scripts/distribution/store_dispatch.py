@@ -19,7 +19,18 @@ APP = "6853350419"
 MAC = "MAC_OS"
 
 
+def target_environment(env):
+    require(env.get("STORE_ENABLED") == "true", "Store delivery is disabled")
+    operation = env["STORE_OPERATION"]
+    if operation == "upload":
+        return "store-upload"
+    require(operation == "submit", "Expected upload or submit")
+    require(env.get("STORE_REVIEW_ENABLED") == "true", "Store review submission is disabled")
+    return "store-review"
+
+
 def check(env):
+    target = target_environment(env)
     require(env["GITHUB_REPOSITORY"] == REPO and env["GITHUB_EVENT_NAME"] == "workflow_dispatch"
             and env["GITHUB_REF_PROTECTED"] == "true", "Dispatch from a protected version tag")
     release = Release(env["GITHUB_REF_NAME"], env["STORE_BUILD"])
@@ -28,7 +39,7 @@ def check(env):
     require(re.fullmatch("[a-f0-9]{40}", sha) and sha == env["GITHUB_SHA"]
             and sha == subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
             "Expected the reviewed commit")
-    if env["STORE_OPERATION"] == "upload":
+    if target == "store-upload":
         require(not env["TESTED_BUILD_ID"] and not env["DRAFT_ID"], "Unexpected review inputs")
         direct = api("actions/workflows/distribution.yml/runs?per_page=1")["workflow_runs"][0]
         require(int(release.build) > direct["run_number"], "Choose a build above the DMG counter")
@@ -153,6 +164,9 @@ def main(mode, env):
             "Use a disposable GitHub-hosted Mac")
     release = check(env)
     if mode == "check":
+        # Only an exact, validated operation may select a protected environment.
+        with Path(env["GITHUB_OUTPUT"]).open("a") as output:
+            print("target=" + target_environment(env), file=output)
         return
     require(mode == "deliver", "Expected check or deliver")
     with tempfile.TemporaryDirectory(dir=env["RUNNER_TEMP"]) as tmp:
