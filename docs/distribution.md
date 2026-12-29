@@ -177,3 +177,28 @@ Test a real Intel Mac before making claims about Intel execution.
   the previous known-good stable download and communicate the issue. Preserve release history.
   Check the recovered download and issue a forward fix. For a suspected signing incident,
   the account owner must review exposure with Apple before resuming distribution.
+
+### Verify an operator download
+
+Use a verification Mac with an internet connection. Keep a separate pristine target for
+offline first launch. From a trusted checkout, put the downloaded DMG and checksum together
+under their original filenames. Supply the expected tag, workflow build number, SHA-256
+from the reviewed signing summary, and the team's independently recorded public certificate
+identifiers. Do not derive the expected digest or identity from the files under test.
+
+```sh
+python3 -B scripts/distribution/accept.py "$downloads" "$tag" "$build" \
+  --sha256 "$signed_digest" --team "$expected_team" --certificate "$expected_leaf_sha1" \
+  --receipt "$private_qa_dir/verified-$build.json"
+```
+
+This command needs no signing key or authorization to publish. It requires the exact
+checksum file, hashes a private copy, verifies the signed DMG and mounts that copy
+read-only. It reuses the packaging checks for the ticket, Gatekeeper, both architectures,
+version, build, entitlements and signing certificate. The receipt is created with owner-only
+access after success. Use a fresh path outside the checkout and keep tool logs private.
+Compare the receipt digests with both draft asset digests. Stop on any error or mismatch.
+
+The tag is operator-supplied. The app embeds only the numeric version and build. Confirm
+the workflow revision, tag, prerelease flag and artifact provenance separately.
+Install the original quarantined download through Finder for the remaining acceptance checks.
