@@ -52,3 +52,15 @@ orientations and read the PDF and Markdown examples before publishing.
   The logo uses the app icon artwork. Space Grotesk is bundled with its OFL license.
 - The sharing image is a 1200 × 630 rendering of the headline and Annotate view. Refresh it
   with the page if that copy or the editor changes.
+
+## Support and privacy
+
+Serve the public directory at the site root. Check `/support/` and `/privacy/` with
+the browser suite above. Both pages use local assets and work without JavaScript.
+The Mac app opens these exact paths from Help.
+
+The privacy policy includes an effective date and describes support email
+forwarding, mailbox deletion and website hosting. Keep the policy and tests
+in sync when these practices change. At issue resolution, delete messages
+and attachments together. Verify the live URLs and contact links after a
+deployment. Preserve the existing video range handler when updating assets.
