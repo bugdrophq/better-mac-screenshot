@@ -57,7 +57,7 @@ orientations and read the PDF and Markdown examples before publishing.
 
 Serve the public directory at the site root. Check `/support/` and `/privacy/` with
 the browser suite above. Both pages use local assets and work without JavaScript.
-The Mac app opens these exact paths from Help.
+Keep both paths stable for the Mac app’s Help menu.
 
 The privacy policy includes an effective date and describes support email
 forwarding, mailbox deletion and website hosting. Keep the policy and tests

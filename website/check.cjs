@@ -148,6 +148,12 @@ async function checkHelpPages(browser, options) {
       assert.equal(await page.locator("h1 em").evaluate((el) => getComputedStyle(el).display), "inline");
     }
     if (name === "support") {
+      const redact = page.locator("details").filter({ hasText: "permanently hide" });
+      await redact.locator("summary").click();
+      assert.match((await redact.innerText()).replace(/\s+/g, " "), /choose Save\. Confirm with Save & Redact/);
+      const sharing = page.locator("details").filter({ hasText: "share screenshots with comments" });
+      await sharing.locator("summary").click();
+      assert.match((await sharing.innerText()).replace(/\s+/g, " "), /Export PNG….*Include comments.*Copy PNG.*Save PNG…/);
       const summary = page.locator("#permissions summary");
       await summary.focus();
       await page.keyboard.press("Enter");
