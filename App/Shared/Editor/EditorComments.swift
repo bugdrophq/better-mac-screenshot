@@ -12,7 +12,9 @@ struct CommentBubble: View {
                 editor: editor, pinID: pinID,
                 number: editor.model.draft.pins.firstIndex {
                     $0.id == pinID
-                }.map { $0 + 1 } ?? 1)
+                }.map { $0 + 1 } ?? 1
+            )
+            .id(pinID)
             Button("Done", systemImage: "return") { editor.endNote() }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.plain)
@@ -26,32 +28,57 @@ struct CommentBubble: View {
     }
 }
 
+@MainActor
+struct CommentCaret {
+    var selection: TextSelection?
+    private var pending: (request: Int, note: String)?
+
+    mutating func prepare(for editor: EditorSession) {
+        pending = editor.selectedPin.map { (editor.focusRequest, $0.note) }
+        selection = nil
+    }
+
+    mutating func focusChanged(_ focused: Bool, editor: EditorSession, pinID: UUID) {
+        defer { pending = nil }
+        guard focused else { return }
+        guard let pending else {
+            if editor.editingNote != pinID { editor.focus(pinID) }
+            return
+        }
+        // A focus-time write of the same text is harmless. Preserve any intervening edit.
+        guard editor.focusRequest == pending.request, editor.editingNote == pinID,
+            let pin = editor.selectedPin, pin.id == pinID, pin.note == pending.note
+        else { return }
+        // AppKit selects the note as the field gains focus. Place the caret afterward.
+        selection = TextSelection(insertionPoint: pin.note.endIndex)
+    }
+}
+
 private struct CommentField: View {
     let editor: EditorSession
     let pinID: UUID
     let number: Int
     @FocusState private var focused: Bool
-    @State private var selection: TextSelection?
+    @State private var caret = CommentCaret()
 
     var body: some View {
         let note = Binding(
             get: { editor.model.draft.pins.first { $0.id == pinID }?.note ?? "" },
             set: { editor.type($0, for: pinID) }
         )
-        TextField("Add comment…", text: note, selection: $selection, axis: .vertical)
+        TextField("Add comment…", text: note, selection: $caret.selection, axis: .vertical)
             .lineLimit(1...4)
             .accessibilityLabel("Comment \(number)")
             .textFieldStyle(.plain)
             .focused($focused)
             .onChange(of: focused) {
-                if focused && editor.editingNote != pinID { editor.focus(pinID) }
+                caret.focusChanged(focused, editor: editor, pinID: pinID)
             }
             .task(id: editor.focusRequest) {
                 // Let AppKit finish dispatching mouse-up and mount the new field first.
                 await Task.yield()
                 guard !Task.isCancelled, editor.editingNote == pinID, !focused else { return }
-                // Move the insertion point with focus so typing cannot replace the whole note.
-                selection = TextSelection(insertionPoint: note.wrappedValue.endIndex)
+                caret.prepare(for: editor)
                 focused = true
             }
             .onChange(of: editor.editingNote) {
