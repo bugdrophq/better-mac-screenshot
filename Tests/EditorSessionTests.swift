@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Testing
 
 @testable import BetterMacScreenshot
@@ -234,5 +235,60 @@ extension EditorSessionTests {
         #expect(editor.model.draft.pins.first?.position == CGPoint(x: 0, y: 121))
         let noSelection = editor.nudgePin(by: step)
         #expect(!noSelection)
+    }
+}
+
+extension EditorSessionTests {
+    @Test("Opening a comment collapses AppKit's initial selection once, after focus")
+    func commentCaret() throws {
+        let editor = session()
+        let note = "café🌈"
+        editor.addPin(at: .zero)
+        let id = try #require(editor.editingNote)
+        editor.type(note, for: id)
+        editor.endNote()
+        editor.focus(id)
+
+        var caret = CommentCaret()
+        caret.prepare(for: editor)
+        #expect(caret.selection == nil)
+        editor.type(note, for: id)
+        caret.selection = TextSelection(range: note.startIndex..<note.endIndex)
+        caret.focusChanged(true, editor: editor, pinID: id)
+        #expect(caret.selection == TextSelection(insertionPoint: note.endIndex))
+
+        caret.focusChanged(false, editor: editor, pinID: id)
+        editor.endNote()
+        let manual = TextSelection(range: note.startIndex..<note.index(after: note.startIndex))
+        caret.selection = manual
+        caret.focusChanged(true, editor: editor, pinID: id)
+        #expect(editor.editingNote == id)
+        #expect(caret.selection == manual)
+    }
+
+    @Test("Stale focus cannot reclaim a pin or override an edit")
+    func staleCommentFocus() throws {
+        let editor = session()
+        editor.addPin(at: .zero)
+        let id = try #require(editor.editingNote)
+        editor.type("First", for: id)
+        var caret = CommentCaret()
+        caret.prepare(for: editor)
+        editor.addPin(at: CGPoint(x: 30, y: 70))
+        let other = try #require(editor.editingNote)
+        caret.focusChanged(true, editor: editor, pinID: id)
+        #expect(editor.editingNote == other)
+        #expect(caret.selection == nil)
+
+        editor.focus(id)
+        caret.prepare(for: editor)
+        editor.focus(id)
+        caret.focusChanged(true, editor: editor, pinID: id)
+        #expect(caret.selection == nil)
+
+        caret.prepare(for: editor)
+        editor.type("Edited", for: id)
+        caret.focusChanged(true, editor: editor, pinID: id)
+        #expect(caret.selection == nil)
     }
 }
