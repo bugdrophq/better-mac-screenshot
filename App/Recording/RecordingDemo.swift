@@ -31,22 +31,65 @@
         let directory: URL
         let defaults: UserDefaults
         let keys = DemoKeys()
+        enum Phase: Equatable {
+            case ready
+            case countdown(Int)
+            case recording
+        }
+        var phase = Phase.ready
+        var options: RecordingOptions { didSet { options.save(defaults) } }
+        var scene = DemoScene()
+        var micAvailable = true
+        var sourceAvailable = true
+        var micEnabled: Bool { micAvailable && options.microphone }
+        private var countdown: Task<Void, Never>?
         var mode: Mode?
         var selected = Mode.recording
 
         init(directory: URL, defaults: UserDefaults) {
             self.directory = directory.appendingPathComponent("RecordingDemo", isDirectory: true)
             self.defaults = defaults
+            options = RecordingOptions.load(defaults)
         }
 
         func enter(_ next: Mode, model: InboxModel) {
-            guard !model.preventsCapture, !model.live.busy else { return }
+            guard phase == .ready, !model.preventsCapture, !model.live.busy else { return }
             model.shelf.hide()
             selected = next
             mode = next
         }
 
+        func start() {
+            guard phase == .ready, selected == .recording, mode != nil, sourceAvailable else { return }
+            guard options.countdown > 0 else {
+                begin()
+                return
+            }
+            phase = .countdown(options.countdown)
+            countdown = Task { [weak self] in
+                while !Task.isCancelled {
+                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                    guard let self, case .countdown(let remaining) = self.phase else { return }
+                    if remaining == 1 {
+                        self.begin()
+                        return
+                    }
+                    self.phase = .countdown(remaining - 1)
+                }
+            }
+        }
+
+        private func begin() {
+            guard sourceAvailable else {
+                phase = .ready
+                return
+            }
+            phase = .recording
+        }
+
         func cancel() {
+            countdown?.cancel()
+            phase = .ready
             mode = nil
         }
 

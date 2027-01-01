@@ -19,7 +19,7 @@
                     } else {
                         Picker("Mode", selection: $demo.selected) {
                             ForEach(RecordingDemo.Mode.allCases, id: \.self) { Text($0.rawValue) }
-                        }.pickerStyle(.segmented).labelsHidden().frame(width: 224)
+                        }.pickerStyle(.segmented).labelsHidden().frame(width: 224).disabled(demo.phase != .ready)
                         Button("Cancel", action: demo.cancel)
                     }
                 }
@@ -28,15 +28,7 @@
                 if demo.mode == nil {
                     library()
                 } else {
-                    EditorFixture().scaleEffect(0.82)
-                    Button("Capture Screenshot") {
-                        let renderer = ImageRenderer(content: EditorFixture())
-                        if let image = renderer.cgImage {
-                            demo.cancel()
-                            model.edit(.live(image, region: false))
-                        }
-                    }
-                    .disabled(demo.selected != .screenshot)
+                    RecordingSetup(demo: demo, model: model)
                 }
             }
         }
