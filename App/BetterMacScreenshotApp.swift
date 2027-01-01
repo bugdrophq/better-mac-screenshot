@@ -8,6 +8,14 @@ struct BetterMacScreenshotApp: App {
         MenuBarExtra(AppIdentity.name, systemImage: "viewfinder") {
             Button("Capture Screenshot", systemImage: "camera") { application.capture() }
                 .disabled(application.model.preventsCapture || application.model.live.busy)
+            #if DEBUG && FIXTURE_ONLY
+                if let demo = RecordingDemo.current {
+                    Button("Record Screen", systemImage: "record.circle") {
+                        application.show()
+                        demo.enter(.recording, model: application.model)
+                    }
+                }
+            #endif
             Button("Start Report", systemImage: "doc.badge.plus") { application.startReport() }
                 .disabled(application.model.preventsCapture || application.model.live.busy)
             Button(application.model.shelf.visible ? "Hide Shelf" : "Show Shelf", systemImage: "tray.full") {

@@ -65,6 +65,12 @@ extension InboxModel {
 
     func capture() {
         guard !preventsCapture else { return }
+        #if DEBUG && FIXTURE_ONLY
+            if let demo = RecordingDemo.current {
+                demo.enter(.screenshot, model: self)
+                return
+            }
+        #endif
         prepareForCapture()
         live.begin(self)
     }

@@ -86,6 +86,18 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         model.shelf.host = window
         model.didSaveCapture = { [weak self] in self?.model.shelf.saved($0) }
         model.shelf.reveal = { [weak self] in self?.show() }
+        #if DEBUG && FIXTURE_ONLY
+            if let demo = RecordingDemo.current {
+                localKeys = demo.monitor(model, window: window)
+                show()
+                return
+            }
+        #endif
+        installShortcuts(window)
+        show()
+    }
+
+    private func installShortcuts(_ window: NSWindow) {
         let shortcut = GlobalShortcut.shared
         shortcut.host = window
         shortcut.studio = model
@@ -93,7 +105,6 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
         GlobalShortcut.shelf.toggleShelf = { [weak self] in self?.model.shelf.toggle() }
         GlobalShortcut.shelf.start()
         installInboxKeys()
-        show()
     }
 
     // A held Return can outlive the report title sheet and activate Edit on the newly selected row.
@@ -155,6 +166,13 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
 
     func capture() {
         guard let window, window.attachedSheet == nil else { return }
+        #if DEBUG && FIXTURE_ONLY
+            if FixtureSession.recordingDemo {
+                show()
+                model.capture()
+                return
+            }
+        #endif
         model.live.triggerShortcut(model, host: window)
     }
 

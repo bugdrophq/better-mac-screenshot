@@ -53,6 +53,7 @@ final class GlobalShortcut {
     }
 
     private static func install() -> Bool {
+        guard !FixtureSession.recordingDemo else { return false }
         if handler != nil { return true }
         var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let status = InstallEventHandler(

@@ -57,7 +57,7 @@ case "${1:-}" in
         if [[ "$action" != clean && "${1:-}" == --dark ]]; then dark=1; shift; fi
         case "$action" in
             run)
-                [[ $# == 0 || ( $# == 1 && ( "$1" == --sample-editor || "$1" == --sample-capture || "$1" == --welcome ) ) ||
+                [[ $# == 0 || ( $# == 1 && ( "$1" == --recording-demo || "$1" == --sample-editor || "$1" == --sample-capture || "$1" == --welcome ) ) ||
                     ( $# == 2 && "$1" == --welcome && "$2" == --sample-capture ) ]] || exit 2
                 launch "$app" "$executable" --fixture-inbox "$id" "$@" ;;
             clean)
@@ -68,5 +68,5 @@ case "${1:-}" in
                 launch "$receiver" "$receiver/Contents/MacOS/OfflineReceiver" "$id" "$@" ;;
         esac
         ;;
-    *) echo 'Usage: scripts/qa build | run UUID [--dark] [--sample-editor|[--welcome] [--sample-capture]] | receiver UUID [--dark] [--reject] | clean UUID' >&2; exit 2 ;;
+    *) echo 'Usage: scripts/qa build | run UUID [--dark] [--recording-demo|--sample-editor|[--welcome] [--sample-capture]] | receiver UUID [--dark] [--reject] | clean UUID' >&2; exit 2 ;;
 esac

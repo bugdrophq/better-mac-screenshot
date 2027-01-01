@@ -19,7 +19,15 @@ struct InboxView: View {
             } else if let review = model.review {
                 ReportReviewView(model: model, review: review)
             } else {
-                library
+                #if DEBUG && FIXTURE_ONLY
+                    if let demo = RecordingDemo.current {
+                        RecordingHost(demo: demo, model: model) { library }
+                    } else {
+                        library
+                    }
+                #else
+                    library
+                #endif
             }
         }
         .frame(minWidth: 400, maxWidth: .infinity, minHeight: 260, maxHeight: .infinity)

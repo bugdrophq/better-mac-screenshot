@@ -4,8 +4,22 @@ import AppKit
 enum FixtureSession {
     private static let option = "--fixture-inbox"
 
+    static var recordingDemo: Bool {
+        #if DEBUG && FIXTURE_ONLY
+            id != nil && CommandLine.arguments.contains("--recording-demo")
+        #else
+            false
+        #endif
+    }
+
     #if DEBUG
         static func identifier(in arguments: [String], required: Bool = false) throws -> UUID? {
+            if arguments.contains("--recording-demo") {
+                let allowed = ["--fixture-inbox", "--recording-demo", "--dark"]
+                guard required, arguments.filter({ $0 == "--recording-demo" }).count == 1,
+                    arguments.dropFirst().filter({ $0.hasPrefix("--") }).allSatisfy(allowed.contains)
+                else { throw CocoaError(.fileReadInvalidFileName) }
+            }
             let options = arguments.indices.filter { arguments[$0].hasPrefix(option) }
             guard let index = options.first else {
                 let sessionFlags = ["--clear-fixture", "--sample-editor", "--sample-capture"]

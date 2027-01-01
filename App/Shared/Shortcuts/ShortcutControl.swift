@@ -3,13 +3,18 @@ import SwiftUI
 struct ShortcutControl: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ShortcutRow(shortcut: .shared)
-            #if !PLAYGROUND
-                Divider()
-                ShortcutRow(shortcut: .shelf)
-                Divider()
-                ThumbnailSetting()
-            #endif
+            if FixtureSession.recordingDemo {
+                Text("Demo keys work in this window only.")
+                Text("⌃⌥⇧4 Screenshot    ⌃⌥⇧5 Shelf    ⌃⌥⇧6 Recording")
+            } else {
+                ShortcutRow(shortcut: .shared)
+                #if !PLAYGROUND
+                    Divider()
+                    ShortcutRow(shortcut: .shelf)
+                    Divider()
+                    ThumbnailSetting()
+                #endif
+            }
         }
         .frame(minWidth: 280)
     }
