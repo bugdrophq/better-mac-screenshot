@@ -191,6 +191,9 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
+        #if DEBUG && FIXTURE_ONLY
+            if RecordingDemo.current?.running == true { return false }
+        #endif
         guard !model.working, !model.sharing else { return false }
         if let practice = model.welcome?.practice, practice.editor.editing {
             practice.confirmDiscard = true
@@ -203,6 +206,9 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        #if DEBUG && FIXTURE_ONLY
+            if let demo = RecordingDemo.current, demo.running, demo.phase != .finished { return .terminateCancel }
+        #endif
         guard !model.working, !model.sharing || DragCompletion.quitting else { return .terminateCancel }
         guard model.editing || model.welcome?.practice?.editor.editing == true else { return .terminateNow }
         show()

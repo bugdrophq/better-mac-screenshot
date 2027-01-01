@@ -1,0 +1,97 @@
+#if DEBUG
+    import SwiftUI
+
+    extension RecordingDemo {
+        var running: Bool {
+            switch phase {
+            case .ready, .countdown: false
+            default: true
+            }
+        }
+
+        func runSegment() {
+            let pump = RecordingPump(root: directory)
+            phase = .recording
+            failure = nil
+            Task {
+                var next = ContinuousClock.now
+                var previous: DemoScene?
+                var image: CGImage?
+                do {
+                    repeat {
+                        if previous != scene {
+                            image = RecordingCheckout(scene: scene).render()
+                            previous = scene
+                        }
+                        guard let image else { throw RecordingWriterError.format }
+                        try await pump.append(
+                            image, pointer: options.cursor ? pointer : nil,
+                            microphone: micEnabled, system: options.system)
+                        frames += 1
+                        next += .nanoseconds(33_333_333)
+                        if !sourceAvailable || next.duration(to: .now) > .seconds(1) {
+                            failure = "Recording paused. The source or writer couldn’t keep up."
+                            phase = .pausing
+                        }
+                        if phase == .recording { try await Task.sleep(until: next, clock: .continuous) }
+                    } while phase == .recording
+                    await finalize(pump)
+                } catch {
+                    await pump.discard()
+                    failure = "Recording interrupted. Only previously saved segments are available."
+                    frames = savedFrames
+                    phase = .paused
+                }
+            }
+        }
+
+        private var savedFrames: Int {
+            Int((project?.segments.reduce(Int64(0)) { $0 + $1.duration } ?? 0) / Int64(RecordingProject.timescale / 30))
+        }
+
+        func finalize(_ pump: RecordingPump) async {
+            do {
+                let saved = try await pump.close(after: project)
+                project = saved
+                defaults.set(saved.id.uuidString, forKey: "latestRecording")
+                retry = nil
+                if phase == .stopping { review() } else { phase = .paused }
+            } catch {
+                retry = pump
+                phase = .paused
+                failure = "Couldn’t save this segment. Retry before continuing."
+            }
+        }
+
+        func retrySave() {
+            guard let retry, phase == .paused else { return }
+            phase = .pausing
+            failure = nil
+            Task { await finalize(retry) }
+        }
+
+        func pause() {
+            if phase == .recording { phase = .pausing }
+        }
+
+        func resume() {
+            guard phase == .paused, retry == nil, sourceAvailable else { return }
+            runSegment()
+        }
+
+        func stop() {
+            if phase == .recording { phase = .stopping }
+            if phase == .paused && retry == nil { review() }
+        }
+
+        func review() {
+            phase = .finished
+        }
+
+        func interact(at point: CGPoint) {
+            guard phase == .recording || phase == .paused else { return }
+            let button = CGRect(x: scene.window.minX + 32, y: scene.window.maxY - 84, width: 592, height: 52)
+            if button.contains(point) { scene.fee.toggle() }
+        }
+    }
+#endif

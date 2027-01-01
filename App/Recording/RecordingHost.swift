@@ -16,6 +16,8 @@
                             demo.enter(.recording, model: model)
                         }
                         .help("Record Screen  ⌃⌥⇧6")
+                    } else if demo.running {
+                        Text(demo.phase == .recording ? "Recording" : "Practice session").font(.headline)
                     } else {
                         Picker("Mode", selection: $demo.selected) {
                             ForEach(RecordingDemo.Mode.allCases, id: \.self) { Text($0.rawValue) }
@@ -27,6 +29,8 @@
                 Divider()
                 if demo.mode == nil {
                     library()
+                } else if demo.running {
+                    RecordingLive(demo: demo)
                 } else {
                     RecordingSetup(demo: demo, model: model)
                 }

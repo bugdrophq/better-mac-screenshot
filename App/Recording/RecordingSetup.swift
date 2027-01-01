@@ -26,8 +26,8 @@
             switch demo.phase {
             case .countdown(let number):
                 Text("Starting in \(number)…").font(.title2.monospacedDigit()).frame(height: 48)
-            case .recording:
-                Label("Practice started", systemImage: "record.circle").foregroundStyle(.red)
+            case .recording, .paused, .pausing, .stopping, .finished:
+                EmptyView()
             case .ready:
                 HStack(spacing: 10) {
                     Toggle(

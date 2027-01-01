@@ -34,8 +34,13 @@
         enum Phase: Equatable {
             case ready
             case countdown(Int)
-            case recording
+            case recording, pausing, paused, stopping, finished
         }
+        var pointer: CGPoint?
+        var frames = 0
+        var project: RecordingProject?
+        var failure: String?
+        var retry: RecordingPump?
         var phase = Phase.ready
         var options: RecordingOptions { didSet { options.save(defaults) } }
         var scene = DemoScene()
@@ -84,11 +89,15 @@
                 phase = .ready
                 return
             }
-            phase = .recording
+            frames = 0
+            project = nil
+            runSegment()
         }
 
         func cancel() {
+            guard !running || phase == .finished else { return }
             countdown?.cancel()
+            scene.fee = false
             phase = .ready
             mode = nil
         }

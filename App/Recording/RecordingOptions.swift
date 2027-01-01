@@ -21,7 +21,7 @@
         }
     }
 
-    struct DemoScene {
+    struct DemoScene: Equatable {
         enum Source: String, CaseIterable {
             case screen = "Screen"
             case region = "Region"
