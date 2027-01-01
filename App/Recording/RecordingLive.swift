@@ -10,6 +10,7 @@
                     Label("Recording saved in practice", systemImage: "checkmark.circle")
                     Button("Done", action: demo.cancel)
                 } else {
+                    RecordingTools(demo: demo)
                     RecordingStage(demo: demo)
                     Text(demo.failure ?? "Click Continue to payment to reveal a delivery fee.")
                         .foregroundStyle(.secondary)

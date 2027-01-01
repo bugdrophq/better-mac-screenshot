@@ -15,13 +15,18 @@
                         .frame(width: rect.width, height: rect.height)
                         .shadow(radius: 2)
                         .offset(x: rect.minX, y: rect.minY)
+                    if demo.phase == .recording {
+                        RecordingOverlay(ink: demo.ink, time: demo.timestamp, editable: demo.ink.annotating)
+                            .frame(width: rect.width, height: rect.height)
+                            .offset(x: rect.minX, y: rect.minY)
+                    }
                     if demo.scene.source == .region && !demo.running {
                         Circle().fill(.white).frame(width: 24, height: 24)
                             .shadow(radius: 3).position(x: rect.maxX, y: rect.maxY)
                     }
                 }
                 .frame(width: 960, height: 560).contentShape(Rectangle())
-                .gesture(
+                .simultaneousGesture(
                     DragGesture(minimumDistance: 2).onChanged { event in
                         guard !demo.running else { return }
                         if original == nil { original = demo.scene }

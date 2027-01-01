@@ -23,7 +23,7 @@ The longer check starts two child processes in a disposable directory.
 ```sh
 mkdir -p .build
 xcrun swiftc -D DEBUG -swift-version 6 -warnings-as-errors -target "$(uname -m)-apple-macos15.0" \
-  App/Recording/*.swift Tests/RecordingFixture.swift QA/RecordingRecovery.swift -o .build/recording-recovery
+  App/Recording/Recording{Project,Mark,Store,Writer,Audio}.swift Tests/RecordingFixture.swift QA/RecordingRecovery.swift -o .build/recording-recovery
 .build/recording-recovery
 ```
 

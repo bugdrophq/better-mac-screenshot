@@ -78,14 +78,14 @@
             return output
         }
 
-        func close(after prior: RecordingProject?) throws -> RecordingProject {
+        func close(after prior: RecordingProject?, marks: [RecordingMark]? = nil) throws -> RecordingProject {
             finished = true
             if let writer {
                 pending = try writer.finish()
                 self.writer = nil
             }
             guard let (segment, bytes) = pending else { throw RecordingWriterError.closed }
-            let saved = try store.append(segment, bytes: bytes, to: prior)
+            let saved = try store.append(segment, bytes: bytes, to: prior, marks: marks)
             pending = nil
             cleanup()
             return saved

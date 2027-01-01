@@ -59,7 +59,7 @@
                 #expect(throws: RecordingError.invalidProject) { try project.timeline() }
             }
             var future = RecordingProject(id: UUID(), revision: UUID(), segments: [item])
-            future.version += 1
+            future.version = 3
             #expect(throws: RecordingError.unsupportedVersion) { try future.timeline() }
         }
 

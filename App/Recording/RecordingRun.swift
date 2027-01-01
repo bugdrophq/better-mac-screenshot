@@ -29,7 +29,7 @@
                             microphone: micEnabled, system: options.system)
                         frames += 1
                         next += .nanoseconds(33_333_333)
-                        if !sourceAvailable || next.duration(to: .now) > .seconds(1) {
+                        if phase == .recording && (!sourceAvailable || next.duration(to: .now) > .seconds(1)) {
                             failure = "Recording paused. The source or writer couldn’t keep up."
                             phase = .pausing
                         }
@@ -39,6 +39,7 @@
                 } catch {
                     await pump.discard()
                     failure = "Recording interrupted. Only previously saved segments are available."
+                    ink.reset(project?.edits.marks ?? [])
                     frames = savedFrames
                     phase = .paused
                 }
@@ -51,7 +52,8 @@
 
         func finalize(_ pump: RecordingPump) async {
             do {
-                let saved = try await pump.close(after: project)
+                ink.cancel()
+                let saved = try await pump.close(after: project, marks: ink.marks)
                 project = saved
                 defaults.set(saved.id.uuidString, forKey: "latestRecording")
                 retry = nil
@@ -90,6 +92,14 @@
 
         func interact(at point: CGPoint) {
             guard phase == .recording || phase == .paused else { return }
+            guard !ink.annotating || phase == .paused else { return }
+            let rect = scene.selection
+            if phase == .recording, options.clicks, rect.contains(point) {
+                ink.click(
+                    at: CGPoint(
+                        x: (point.x - rect.minX) / rect.width,
+                        y: (point.y - rect.minY) / rect.height), time: timestamp)
+            }
             let button = CGRect(x: scene.window.minX + 32, y: scene.window.maxY - 84, width: 592, height: 52)
             if button.contains(point) { scene.fee.toggle() }
         }

@@ -37,13 +37,18 @@
         }
 
         /// Only append can introduce a new source. Its ID can never replace existing bytes.
-        func append(_ segment: RecordingSegment, bytes: Data, to prior: RecordingProject?) throws -> RecordingProject {
+        func append(
+            _ segment: RecordingSegment, bytes: Data, to prior: RecordingProject?, marks: [RecordingMark]? = nil
+        ) throws -> RecordingProject {
             try locked {
                 let previous = try prior.map(current)
                 let id = previous?.project.id ?? UUID()
+                var edits = previous?.project.edits ?? RecordingEdits()
+                if let marks { edits.marks = marks }
                 let project = RecordingProject(
-                    id: id, revision: UUID(), segments: (previous?.project.segments ?? []) + [segment],
-                    edits: previous?.project.edits ?? RecordingEdits())
+                    version: edits.marks == nil ? 1 : 2, id: id, revision: UUID(),
+                    segments: (previous?.project.segments ?? []) + [segment],
+                    edits: edits)
                 _ = try project.timeline()
                 guard !bytes.isEmpty else { throw RecordingStoreError.damaged }
                 if previous == nil {
@@ -65,7 +70,8 @@
             try locked {
                 let snapshot = try current(prior)
                 let next = RecordingProject(
-                    id: prior.id, revision: UUID(), segments: snapshot.project.segments, edits: edits)
+                    version: edits.marks == nil ? 1 : 2, id: prior.id, revision: UUID(),
+                    segments: snapshot.project.segments, edits: edits)
                 _ = try next.timeline()
                 return try publish(next, digests: snapshot.digests)
             }

@@ -40,6 +40,7 @@
     struct RecordingEdits: Codable, Equatable {
         var cuts: [RecordingSpan] = []
         var mutes: [RecordingSpan] = []
+        var marks: [RecordingMark]?
     }
 
     struct RecordingProject: Codable, Equatable {
@@ -52,7 +53,7 @@
         var edits = RecordingEdits()
 
         func timeline() throws -> RecordingTimeline {
-            guard version == 1 else { throw RecordingError.unsupportedVersion }
+            guard version == 1 || version == 2 else { throw RecordingError.unsupportedVersion }
             guard !segments.isEmpty, Set(segments.map(\.id)).count == segments.count else {
                 throw RecordingError.invalidProject
             }
@@ -61,6 +62,11 @@
                 let (total, overflow) = duration.addingReportingOverflow(segment.duration)
                 guard segment.isValid, !overflow else { throw RecordingError.invalidProject }
                 duration = total
+            }
+            if let marks = edits.marks {
+                guard version == 2, Set(marks.map(\.id)).count == marks.count,
+                    marks.allSatisfy({ $0.valid(through: duration) })
+                else { throw RecordingError.invalidProject }
             }
             return try RecordingTimeline(sourceDuration: duration, edits: edits)
         }

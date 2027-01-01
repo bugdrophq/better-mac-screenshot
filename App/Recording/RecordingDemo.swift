@@ -36,6 +36,8 @@
             case countdown(Int)
             case recording, pausing, paused, stopping, finished
         }
+        let ink = RecordingInk()
+        var timestamp: Int64 { Int64(max(0, frames - 1)) * (RecordingMark.second / 30) }
         var pointer: CGPoint?
         var frames = 0
         var project: RecordingProject?
@@ -89,6 +91,7 @@
                 phase = .ready
                 return
             }
+            ink.reset()
             frames = 0
             project = nil
             runSegment()
@@ -108,7 +111,11 @@
                     !model.preventsCapture, !event.isARepeat
                 else { return event }
                 if event.keyCode == 53 && self.mode != nil {
-                    self.cancel()
+                    if self.ink.annotating, self.phase == .recording {
+                        if self.ink.drawing != nil { self.ink.cancel() } else { self.ink.interact(at: self.timestamp) }
+                    } else {
+                        self.cancel()
+                    }
                     return nil
                 }
                 let flags = event.modifierFlags.intersection([.control, .command, .shift, .option])
