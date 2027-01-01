@@ -1,8 +1,38 @@
 # Recording prototype
 
-This branch contains an offline Debug experiment. The app has no recording controls yet.
-The experiment uses generated pixels and PCM values. It never requests camera, microphone
-or screen access. It has no connection to the screenshot library.
+The interactive demo is available only in the offline QA build. It uses a generated
+checkout and two synthetic audio signals. It does not access the desktop, microphone,
+system sound or personal screenshot library.
+
+## Try it
+
+On a Mac with the repo tools installed, run the following from the repository root.
+
+```sh
+make project
+scripts/qa build
+id=$(uuidgen)
+echo "$id"
+scripts/qa run "$id" --recording-demo
+```
+
+1. In **Test Inbox · Synthetic only**, click **Record Screen**. The window-local
+   keys Control–Option–Shift–4, 5 and 6 open Screenshot, Shelf and Recording.
+2. Choose Window. Drag the checkout title bar to move it. For Region, drag the
+   bottom-right handle to resize, inside to move or outside to draw a new area.
+   Press Record. Escape before recording cancels the selection or countdown.
+3. Choose Annotate and draw an arrow to Free. Choose Interact and click Continue
+   to payment. Place a numbered pin beside the $5 fee. Bookmark another moment.
+4. Pause, resume and stop. Press Play or drag the slider. Use the moment buttons
+   to find an arrow, pin or bookmark. On a paused frame drag a mark to move it.
+   Drag the endpoint of an arrow or box to resize it. Try Undo and Redo.
+5. Save Project. Quit, run the same launch command with the same UUID and choose
+   Reopen Recording. Playback starts muted. The Sound button plays generated tones.
+
+Only the latest practice project is offered for reopening. Quit before cleaning
+the disposable session with `scripts/qa clean "$id"`. Keep its UUID until then.
+The practice library is temporary. Review supports moving and deleting existing
+marks. Full timeline editing, redaction, MP4 export and real capture remain separate work.
 
 ## Local checks
 
@@ -15,7 +45,12 @@ xcodebuild -quiet -project BetterMacScreenshot.xcodeproj -scheme BetterMacScreen
   -derivedDataPath .build/recording test \
   -only-testing:BetterMacScreenshotTests/RecordingModelTests \
   -only-testing:BetterMacScreenshotTests/RecordingStoreTests \
-  -only-testing:BetterMacScreenshotTests/RecordingWriterTests
+  -only-testing:BetterMacScreenshotTests/RecordingWriterTests \
+  -only-testing:BetterMacScreenshotTests/RecordingDemoTests \
+  -only-testing:BetterMacScreenshotTests/RecordingSetupTests \
+  -only-testing:BetterMacScreenshotTests/RecordingPumpTests \
+  -only-testing:BetterMacScreenshotTests/RecordingInkTests \
+  -only-testing:BetterMacScreenshotTests/RecordingReviewTests
 ```
 
 The longer check starts two child processes in a disposable directory.

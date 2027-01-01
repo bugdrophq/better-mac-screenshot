@@ -16,6 +16,8 @@ struct CaptureButton: View {
         .primaryAction(model.palette)
         .accessibilityLabel("Capture Screenshot")
         .accessibilityValue(
-            shortcut.active ? shortcut.chord.display : shortcut.enabled ? "Shortcut unavailable" : "Shortcut off")
+            FixtureSession.recordingDemo
+                ? "⌃⌥⇧4"
+                : shortcut.active ? shortcut.chord.display : shortcut.enabled ? "Shortcut unavailable" : "Shortcut off")
     }
 }

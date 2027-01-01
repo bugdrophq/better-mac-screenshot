@@ -4,7 +4,6 @@ struct InboxView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var model: InboxModel
     @State private var confirmation: RedactionConsent?
-    @State private var shortcutVisible = false
 
     init(model: InboxModel) {
         _model = State(initialValue: model)
@@ -266,32 +265,14 @@ extension InboxView {
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
             .help(binding.active ? "\(shelfTitle) (\(binding.chord.display))" : shelfTitle)
-            let shortcut = GlobalShortcut.shared
-            let shortcutStatus = shortcut.active ? shortcut.chord.display : shortcut.enabled ? "Unavailable" : "Off"
-            let shelfStatus = binding.active ? binding.chord.display : binding.enabled ? "Unavailable" : "Off"
-            Button {
-                shortcutVisible.toggle()
-            } label: {
-                Label(
-                    (shortcut.enabled && !shortcut.active)
-                        || (GlobalShortcut.shelf.enabled && !GlobalShortcut.shelf.active)
-                        ? "Shortcut unavailable" : shortcut.active ? shortcut.chord.display : "Shortcut",
-                    systemImage: "keyboard"
-                )
+            if FixtureSession.recordingDemo {
+                Text("Window shortcuts  ·  ⌃⌥⇧4 Screenshot   ⌃⌥⇧5 Shelf   ⌃⌥⇧6 Recording").font(.caption)
+            } else {
+                InboxShortcutButton()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Change shortcuts")
-            .accessibilityValue("Capture \(shortcutStatus), shelf \(shelfStatus)")
-            .help("Change shortcuts")
-            .popover(isPresented: $shortcutVisible) { ShortcutControl().padding(20) }
         }
         .padding(.horizontal, 20)
         .frame(height: 44)
         .background(model.palette.surface)
     }
-}
-
-#Preview("Empty inbox") {
-    let store = InboxStore(directory: URL.temporaryDirectory.appending(path: UUID().uuidString))
-    InboxView(model: InboxModel(store: store)).frame(width: 760, height: 510)
 }

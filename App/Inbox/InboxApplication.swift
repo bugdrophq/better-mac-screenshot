@@ -207,7 +207,9 @@ final class InboxApplication: NSObject, NSApplicationDelegate, NSWindowDelegate 
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         #if DEBUG && FIXTURE_ONLY
-            if let demo = RecordingDemo.current, demo.running, demo.phase != .finished { return .terminateCancel }
+            if RecordingDemo.current?.busy == true {
+                return .terminateCancel
+            }
         #endif
         guard !model.working, !model.sharing || DragCompletion.quitting else { return .terminateCancel }
         guard model.editing || model.welcome?.practice?.editor.editing == true else { return .terminateNow }

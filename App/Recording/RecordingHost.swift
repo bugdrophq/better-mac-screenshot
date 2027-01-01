@@ -12,12 +12,17 @@
                     Label("Practice  ·  Synthetic only", systemImage: "testtube.2").foregroundStyle(.secondary)
                     Spacer()
                     if demo.mode == nil {
+                        if let failure = demo.failure { Text(failure).foregroundStyle(.red) }
+                        if demo.latest != nil {
+                            Button("Reopen Recording", action: demo.reopen)
+                                .disabled(demo.saving || model.preventsCapture)
+                        }
                         Button("Record Screen", systemImage: "record.circle") {
                             demo.enter(.recording, model: model)
                         }
                         .help("Record Screen  ⌃⌥⇧6")
                     } else if demo.running {
-                        Text(demo.phase == .recording ? "Recording" : "Practice session").font(.headline)
+                        Text(demo.status).font(.headline)
                     } else {
                         Picker("Mode", selection: $demo.selected) {
                             ForEach(RecordingDemo.Mode.allCases, id: \.self) { Text($0.rawValue) }

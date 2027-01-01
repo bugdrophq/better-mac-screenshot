@@ -42,6 +42,7 @@
         var frames = 0
         var project: RecordingProject?
         var failure: String?
+        var saving = false
         var retry: RecordingPump?
         var phase = Phase.ready
         var options: RecordingOptions { didSet { options.save(defaults) } }
@@ -60,7 +61,7 @@
         }
 
         func enter(_ next: Mode, model: InboxModel) {
-            guard phase == .ready, !model.preventsCapture, !model.live.busy else { return }
+            guard !saving, phase == .ready, !model.preventsCapture, !model.live.busy else { return }
             model.shelf.hide()
             selected = next
             mode = next
@@ -98,7 +99,7 @@
         }
 
         func cancel() {
-            guard !running || phase == .finished else { return }
+            guard !saving, !edited, !running || phase == .finished else { return }
             countdown?.cancel()
             scene.fee = false
             phase = .ready

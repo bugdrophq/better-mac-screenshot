@@ -4,15 +4,21 @@
     struct RecordingLive: View {
         @Bindable var demo: RecordingDemo
 
+        @State private var confirmLoss = false
+
         var body: some View {
             VStack(spacing: 10) {
                 if demo.phase == .finished {
-                    Label("Recording saved in practice", systemImage: "checkmark.circle")
-                    Button("Done", action: demo.cancel)
+                    if let project = demo.project {
+                        RecordingReview(demo: demo, project: project)
+                    } else {
+                        Text("No completed segments")
+                        Button("Done", action: demo.cancel)
+                    }
                 } else {
                     RecordingTools(demo: demo)
                     RecordingStage(demo: demo)
-                    Text(demo.failure ?? "Click Continue to payment to reveal a delivery fee.")
+                    Text(demo.failure ?? demo.tip)
                         .foregroundStyle(.secondary)
                     controls
                 }
@@ -26,16 +32,23 @@
                     systemImage: demo.phase == .recording ? "record.circle" : "pause.circle"
                 )
                 .monospacedDigit().foregroundStyle(.red)
-                Toggle("Mic", systemImage: "mic", isOn: $demo.options.microphone)
+                Toggle("Mic", systemImage: demo.micEnabled ? "mic" : "mic.slash", isOn: $demo.options.microphone)
                     .toggleStyle(.button).disabled(!demo.micAvailable)
                 ProgressView(
                     value: demo.micEnabled && demo.phase == .recording ? Double(RecordingPump.level(demo.frames)) : 0,
                     total: 4
                 ).frame(width: 42)
-                Toggle("System", systemImage: "speaker.wave.2", isOn: $demo.options.system).toggleStyle(.button)
+                Toggle(
+                    "System", systemImage: demo.options.system ? "speaker.wave.2" : "speaker.slash",
+                    isOn: $demo.options.system
+                ).toggleStyle(.button)
                 Divider().frame(height: 18)
                 if demo.retry != nil {
                     Button("Retry Save", action: demo.retrySave)
+                    Button("Discard Segment") { confirmLoss = true }
+                        .confirmationDialog("Discard this unsaved segment?", isPresented: $confirmLoss) {
+                            Button("Discard Segment", role: .destructive) { demo.discardFailedSegment() }
+                        }
                 } else if demo.phase == .paused {
                     Button("Resume", systemImage: "play.fill", action: demo.resume)
                         .disabled(!demo.sourceAvailable)

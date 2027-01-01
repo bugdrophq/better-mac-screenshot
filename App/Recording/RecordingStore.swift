@@ -77,6 +77,13 @@
             }
         }
 
+        func playbackFiles(for project: RecordingProject) throws -> [URL] {
+            let verified = try current(project)
+            guard verified.project == project, project.edits.cuts.isEmpty, project.edits.mutes.isEmpty
+            else { throw RecordingStoreError.changed }
+            return project.segments.map { file($0.id, "mov", in: project.id) }
+        }
+
         private func current(_ expected: RecordingProject) throws -> Snapshot {
             let snapshot = try read(expected.id)
             guard snapshot.project.revision == expected.revision else { throw RecordingStoreError.changed }

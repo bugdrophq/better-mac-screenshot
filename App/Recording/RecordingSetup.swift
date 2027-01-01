@@ -35,7 +35,9 @@
                         systemImage: demo.micEnabled ? "mic" : "mic.slash",
                         isOn: $demo.options.microphone
                     ).disabled(!demo.micAvailable)
-                    Toggle("System", systemImage: "speaker.wave.2", isOn: $demo.options.system)
+                    Toggle(
+                        "System", systemImage: demo.options.system ? "speaker.wave.2" : "speaker.slash",
+                        isOn: $demo.options.system)
                     Toggle("Cursor", systemImage: "cursorarrow", isOn: $demo.options.cursor)
                     Toggle("Clicks", systemImage: "cursorarrow.click", isOn: $demo.options.clicks)
                     Picker("Countdown", selection: $demo.options.countdown) {

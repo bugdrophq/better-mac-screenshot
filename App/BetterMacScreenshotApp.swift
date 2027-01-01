@@ -5,30 +5,15 @@ struct BetterMacScreenshotApp: App {
     @NSApplicationDelegateAdaptor(InboxApplication.self) private var application
 
     var body: some Scene {
-        MenuBarExtra(AppIdentity.name, systemImage: "viewfinder") {
-            Button("Capture Screenshot", systemImage: "camera") { application.capture() }
-                .disabled(application.model.preventsCapture || application.model.live.busy)
-            #if DEBUG && FIXTURE_ONLY
-                if let demo = RecordingDemo.current {
-                    Button("Record Screen", systemImage: "record.circle") {
-                        application.show()
-                        demo.enter(.recording, model: application.model)
-                    }
-                }
-            #endif
-            Button("Start Report", systemImage: "doc.badge.plus") { application.startReport() }
-                .disabled(application.model.preventsCapture || application.model.live.busy)
-            Button(application.model.shelf.visible ? "Hide Shelf" : "Show Shelf", systemImage: "tray.full") {
-                application.model.shelf.toggle()
+        #if DEBUG && FIXTURE_ONLY
+            MenuBarExtra(
+                AppIdentity.name, systemImage: "viewfinder", isInserted: .constant(!FixtureSession.recordingDemo)
+            ) {
+                menuActions
             }
-            .disabled(application.model.preventsCapture || application.model.live.busy)
-            Divider()
-            Button(application.model.editing ? "Show Editor" : "Show Inbox") { application.show() }
-            Divider()
-            Button("Show Welcome") { application.showWelcome() }
-                .disabled(!application.model.canReplayWelcome)
-            Button("Quit \(AppIdentity.name)") { NSApp.terminate(nil) }
-        }
+        #else
+            MenuBarExtra(AppIdentity.name, systemImage: "viewfinder") { menuActions }
+        #endif
         Settings {
             VStack(alignment: .leading, spacing: 16) {
                 ShortcutControl()
@@ -53,11 +38,36 @@ struct BetterMacScreenshotApp: App {
                 Button("Privacy Policy") { show(.privacy) }
             }
             CommandGroup(after: .newItem) {
+                #if DEBUG && FIXTURE_ONLY
+                    if let demo = RecordingDemo.current {
+                        Button("Record Screen", systemImage: "record.circle") {
+                            application.show()
+                            demo.enter(.recording, model: application.model)
+                        }
+                    }
+                #endif
                 Button("Show Inbox") { application.show() }.keyboardShortcut("i")
                 Button("Capture Screenshot") { application.capture() }.keyboardShortcut("n")
                     .disabled(application.model.preventsCapture || application.model.live.busy)
             }
         }
+    }
+
+    @ViewBuilder private var menuActions: some View {
+        Button("Capture Screenshot", systemImage: "camera") { application.capture() }
+            .disabled(application.model.preventsCapture || application.model.live.busy)
+        Button("Start Report", systemImage: "doc.badge.plus") { application.startReport() }
+            .disabled(application.model.preventsCapture || application.model.live.busy)
+        Button(application.model.shelf.visible ? "Hide Shelf" : "Show Shelf", systemImage: "tray.full") {
+            application.model.shelf.toggle()
+        }
+        .disabled(application.model.preventsCapture || application.model.live.busy)
+        Divider()
+        Button(application.model.editing ? "Show Editor" : "Show Inbox") { application.show() }
+        Divider()
+        Button("Show Welcome") { application.showWelcome() }
+            .disabled(!application.model.canReplayWelcome)
+        Button("Quit \(AppIdentity.name)") { NSApp.terminate(nil) }
     }
 
     private func show(_ page: HelpPage) {

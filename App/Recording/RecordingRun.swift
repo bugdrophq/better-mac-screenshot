@@ -2,6 +2,23 @@
     import SwiftUI
 
     extension RecordingDemo {
+        var status: String {
+            switch phase {
+            case .recording: "Recording"
+            case .paused: "Paused"
+            case .finished: "Review"
+            default: "Saving…"
+            }
+        }
+
+        var tip: String {
+            if phase == .paused { return "Paused · Changes here will appear when you resume." }
+            if phase == .pausing || phase == .stopping { return "Saving the recording…" }
+            if ink.annotating { return "Draw inside the selection. Choose Interact to use the checkout." }
+            if scene.fee { return "Delivery changed from Free to $5.00. Try marking the fee." }
+            return "Click Continue to payment to reveal a delivery fee."
+        }
+
         var running: Bool {
             switch phase {
             case .ready, .countdown: false
@@ -65,6 +82,16 @@
             }
         }
 
+        func discardFailedSegment() {
+            guard let retry, phase == .paused else { return }
+            self.retry = nil
+            failure = nil
+            frames = savedFrames
+            resetInk()
+            review()
+            Task { await retry.discard() }
+        }
+
         func retrySave() {
             guard let retry, phase == .paused else { return }
             phase = .pausing
@@ -87,6 +114,7 @@
         }
 
         func review() {
+            resetInk()
             phase = .finished
         }
 
